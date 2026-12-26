@@ -1,7 +1,14 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'core/jarvis_channel.dart';
+import 'core/script_store.dart';
+import 'core/skill.dart';
+import 'core/skill_registry.dart';
+import 'skills/news/news_brief_skill.dart';
 
 const testSentences = [
   'Dhruv, this is JARVIS. The locked phone test is working.',
@@ -10,10 +17,17 @@ const testSentences = [
   'That is the end of the test. Have a good day.',
 ];
 
-void main() => runApp(const JarvisApp());
+void main() => runApp(JarvisApp(skills: SkillRegistry([NewsBriefSkill()])));
 
 class JarvisApp extends StatelessWidget {
-  const JarvisApp({super.key});
+  const JarvisApp({
+    super.key,
+    required this.skills,
+    this.store = const ScriptStore(),
+  });
+
+  final SkillRegistry skills;
+  final ScriptStore store;
 
   @override
   Widget build(BuildContext context) => MaterialApp(
@@ -21,23 +35,35 @@ class JarvisApp extends StatelessWidget {
     theme: ThemeData(
       colorScheme: ColorScheme.fromSeed(seedColor: Colors.indigo),
     ),
-    home: const AlarmTestScreen(),
+    home: HomeScreen(skills: skills, store: store),
   );
 }
 
-class AlarmTestScreen extends StatefulWidget {
-  const AlarmTestScreen({super.key, this.jarvis = const JarvisChannel()});
+class HomeScreen extends StatefulWidget {
+  const HomeScreen({
+    super.key,
+    required this.skills,
+    required this.store,
+    this.jarvis = const JarvisChannel(),
+  });
 
+  final SkillRegistry skills;
+  final ScriptStore store;
   final JarvisChannel jarvis;
 
   @override
-  State<AlarmTestScreen> createState() => _AlarmTestScreenState();
+  State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _AlarmTestScreenState extends State<AlarmTestScreen> {
+class _HomeScreenState extends State<HomeScreen> {
   late final AppLifecycleListener _lifecycle;
   JarvisStatus? _status;
   String? _error;
+  Timer? _sessionPoll;
+  bool _downloading = false;
+
+  /// Why the last tap on Play now didn't start a brief.
+  String? _briefProblem;
 
   @override
   void initState() {
@@ -50,6 +76,7 @@ class _AlarmTestScreenState extends State<AlarmTestScreen> {
   @override
   void dispose() {
     _lifecycle.dispose();
+    _sessionPoll?.cancel();
     super.dispose();
   }
 
@@ -74,6 +101,65 @@ class _AlarmTestScreenState extends State<AlarmTestScreen> {
       _status = status ?? _status;
       _error = error;
     });
+    _followSession();
+  }
+
+  /// While JARVIS speaks, checks every second so the screen shows when it ends.
+  void _followSession() {
+    if (_session == SessionState.idle) {
+      _sessionPoll?.cancel();
+      _sessionPoll = null;
+    } else {
+      _sessionPoll ??= Timer.periodic(
+        const Duration(seconds: 1),
+        (_) => _refresh(),
+      );
+    }
+  }
+
+  SessionState get _session => _status?.session ?? SessionState.idle;
+
+  Future<void> _playNow() async {
+    if (_downloading || _session != SessionState.idle) return;
+    setState(() {
+      _downloading = true;
+      _briefProblem = null;
+    });
+    String? problem;
+    try {
+      final script = await widget.skills[NewsBriefSkill.skillId].prepare(
+        SkillContext(now: DateTime.now()),
+      );
+      await widget.store.save(script);
+      await widget.jarvis.playNow();
+    } on SkillException catch (e) {
+      problem = e.message;
+    } on FileSystemException {
+      problem = "Couldn't save the news. Check the phone's free storage.";
+    } on PlatformException catch (e) {
+      problem = e.message ?? e.code;
+    }
+    // Loaded before the button comes back, so a second tap can't slip in.
+    await _refresh();
+    if (!mounted) return;
+    setState(() {
+      _downloading = false;
+      _briefProblem = problem;
+    });
+  }
+
+  String get _briefText {
+    if (_downloading) return "Downloading today's news…";
+    return switch (_session) {
+      SessionState.speaking => 'Playing',
+      SessionState.paused => 'Paused',
+      SessionState.idle =>
+        _briefProblem ??
+            switch (_status?.lastBriefResult) {
+              final result? => 'Last brief: $result',
+              null => 'Ready',
+            },
+    };
   }
 
   void _setAlarm(Duration delay) =>
@@ -83,11 +169,20 @@ class _AlarmTestScreenState extends State<AlarmTestScreen> {
   Widget build(BuildContext context) {
     final status = _status;
     return Scaffold(
-      appBar: AppBar(title: const Text('JARVIS alarm test')),
+      appBar: AppBar(title: const Text('JARVIS')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          FilledButton(
+          FilledButton.icon(
+            onPressed: _downloading || _session != SessionState.idle
+                ? null
+                : _playNow,
+            icon: const Icon(Icons.play_arrow),
+            label: const Text('Play now'),
+          ),
+          ListTile(title: const Text('News brief'), subtitle: Text(_briefText)),
+          const Divider(),
+          FilledButton.tonal(
             onPressed: () => _setAlarm(const Duration(minutes: 3)),
             child: const Text('Test in 3 minutes'),
           ),

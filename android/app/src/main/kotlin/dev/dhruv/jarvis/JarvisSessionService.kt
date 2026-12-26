@@ -5,6 +5,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.graphics.drawable.Icon
@@ -26,7 +27,7 @@ const val TAG = "JARVIS"
 
 /**
  * Plays a chime, then speaks a list of sentences on the alarm volume, with Pause and Stop
- * on the lock screen. It knows nothing about where the sentences come from.
+ * on the lock screen. The sentences come with the alarm, or from the saved script.
  *
  * Everything runs on the main thread; speech callbacks are posted there first.
  */
@@ -34,6 +35,7 @@ class JarvisSessionService : Service() {
 
     companion object {
         const val ACTION_START = "dev.dhruv.jarvis.START"
+        private const val ACTION_PLAY_BRIEF = "dev.dhruv.jarvis.PLAY_BRIEF"
         const val EXTRA_SENTENCES = "sentences"
         const val EXTRA_SCHEDULED_AT = "scheduledAt"
 
@@ -48,7 +50,21 @@ class JarvisSessionService : Service() {
         private const val WAKE_LOCK_LIMIT_MS = 10 * 60_000L
         private const val INIT_LIMIT_MS = 20_000L
         private const val SENTENCE_LIMIT_MS = 60_000L
+
+        /** For the screen. Only used on the main thread. */
+        var state = State.IDLE
+            private set
+
+        /** Reads the saved script aloud. Call it while the app is on screen. */
+        fun playBrief(context: Context) {
+            context.startForegroundService(
+                Intent(context, JarvisSessionService::class.java).setAction(ACTION_PLAY_BRIEF)
+            )
+            state = State.SPEAKING // So a quick second tap is already refused.
+        }
     }
+
+    enum class State { IDLE, SPEAKING, PAUSED }
 
     private val handler = Handler(Looper.getMainLooper())
     private val notifications by lazy { getSystemService(NotificationManager::class.java) }
@@ -62,6 +78,7 @@ class JarvisSessionService : Service() {
     private var sentences: List<String> = emptyList()
     private var index = 0
     private var active = false
+    private var isBrief = false
     private var paused = false
     private var pausedByFocusLoss = false
     private var chimeDone = false
@@ -87,7 +104,8 @@ class JarvisSessionService : Service() {
         val action = intent?.action
         Log.i(TAG, "Service action: ${action?.substringAfterLast('.')}")
         when {
-            action == ACTION_START -> start(intent)
+            action == ACTION_START -> startAlarm(intent)
+            action == ACTION_PLAY_BRIEF -> if (!active) startBrief()
             !active -> stopSelf()
             action == ACTION_PAUSE -> pause(byFocusLoss = false)
             action == ACTION_RESUME -> resume()
@@ -104,18 +122,8 @@ class JarvisSessionService : Service() {
 
     // --- Session ---
 
-    private fun start(intent: Intent) {
-        releaseSession() // In case an alarm fires while a session is still open.
-        wakeLock.acquire(WAKE_LOCK_LIMIT_MS)
-
-        sentences = intent.getStringArrayListExtra(EXTRA_SENTENCES).orEmpty()
-        index = 0
-        paused = false
-        chimeDone = false
-        speechReady = false
-        active = true
-        showForeground()
-
+    private fun startAlarm(intent: Intent) {
+        openSession(brief = false)
         val now = System.currentTimeMillis()
         val late = now - intent.getLongExtra(EXTRA_SCHEDULED_AT, now)
         AlarmRecord(this).apply {
@@ -123,7 +131,37 @@ class JarvisSessionService : Service() {
             lastResult = "Started, not finished"
         }
         Log.i(TAG, "Session started, alarm was $late ms late")
+        speak(intent.getStringArrayListExtra(EXTRA_SENTENCES).orEmpty())
+    }
 
+    private fun startBrief() {
+        openSession(brief = true)
+        AlarmRecord(this).lastBriefResult = "Started, not finished"
+        Log.i(TAG, "Session started by Play now")
+        val lines = try {
+            BriefScript.load(filesDir)
+        } catch (e: BriefScript.Unusable) {
+            return fail(e.message)
+        }
+        speak(lines)
+    }
+
+    private fun openSession(brief: Boolean) {
+        releaseSession() // In case an alarm fires while a session is still open.
+        wakeLock.acquire(WAKE_LOCK_LIMIT_MS)
+        isBrief = brief
+        index = 0
+        paused = false
+        pausedByFocusLoss = false
+        chimeDone = false
+        speechReady = false
+        active = true
+        state = State.SPEAKING
+        showForeground()
+    }
+
+    private fun speak(lines: List<String>) {
+        sentences = lines
         if (sentences.isEmpty()) return fail("There was nothing to say.")
         requestFocus()
         startSpeechEngine()
@@ -137,6 +175,7 @@ class JarvisSessionService : Service() {
             return
         }
         paused = true
+        state = State.PAUSED
         pausedByFocusLoss = byFocusLoss
         disarmWatchdog()
         generation++
@@ -154,6 +193,7 @@ class JarvisSessionService : Service() {
         if (!paused) return
         wakeLock.acquire(WAKE_LOCK_LIMIT_MS)
         paused = false
+        state = State.SPEAKING
         pausedByFocusLoss = false
         requestFocus()
         updateNotification()
@@ -163,7 +203,7 @@ class JarvisSessionService : Service() {
 
     private fun finish(result: String) {
         Log.i(TAG, "Session ended: $result")
-        AlarmRecord(this).lastResult = result
+        AlarmRecord(this).apply { if (isBrief) lastBriefResult = result else lastResult = result }
         releaseSession()
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
@@ -185,6 +225,7 @@ class JarvisSessionService : Service() {
 
     private fun releaseSession() {
         active = false
+        state = State.IDLE
         generation++
         handler.removeCallbacksAndMessages(null)
         watchdog = null

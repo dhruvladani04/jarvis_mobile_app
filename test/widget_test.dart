@@ -1,7 +1,40 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jarvis/core/jarvis_channel.dart';
+import 'package:jarvis/core/script_store.dart';
+import 'package:jarvis/core/skill.dart';
+import 'package:jarvis/core/skill_registry.dart';
 import 'package:jarvis/main.dart';
+import 'package:jarvis/skills/news/news_brief_skill.dart';
+
+class FakeNews implements Skill {
+  // Lazy, so it is created inside the test's fake clock.
+  late final result = Completer<Script>();
+  int calls = 0;
+
+  @override
+  String get id => NewsBriefSkill.skillId;
+
+  @override
+  String get displayName => 'Fake news';
+
+  @override
+  Future<Script> prepare(SkillContext ctx) {
+    calls++;
+    return result.future;
+  }
+}
+
+class FakeStore extends ScriptStore {
+  final saved = <Script>[];
+
+  @override
+  Future<void> save(Script script) async => saved.add(script);
+}
+
+const script = Script(date: '2026-12-26', generatedAt: '', segments: []);
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -10,16 +43,21 @@ void main() {
   late List<MethodCall> calls;
   late Map<String, Object?> status;
   late bool denyAlarm;
+  late FakeNews news;
+  late FakeStore store;
 
   setUp(() {
     calls = [];
     status = {'notificationsAllowed': true, 'exactAlarmsAllowed': true};
     denyAlarm = false;
+    news = FakeNews();
+    store = FakeStore();
     messenger.setMockMethodCallHandler(JarvisChannel.channel, (call) async {
       calls.add(call);
       if (call.method == 'scheduleAlarm' && denyAlarm) {
         throw PlatformException(code: 'denied', message: 'No exact alarms');
       }
+      if (call.method == 'playNow') status['session'] = 'speaking';
       return call.method == 'getStatus' ? status : null;
     });
   });
@@ -30,7 +68,9 @@ void main() {
   }
 
   Future<void> open(WidgetTester tester) async {
-    await tester.pumpWidget(const JarvisApp());
+    await tester.pumpWidget(
+      JarvisApp(skills: SkillRegistry([news]), store: store),
+    );
     await tester.pumpAndSettle();
   }
 
@@ -41,6 +81,40 @@ void main() {
     final scheduled = calls.where((c) => c.method == 'scheduleAlarm').toList();
     expect(scheduled.map((c) => c.arguments['delaySeconds']), [180, 1800]);
     expect(scheduled.first.arguments['sentences'], testSentences);
+  });
+
+  testWidgets('play now downloads, saves, plays and shows the end', (
+    tester,
+  ) async {
+    await open(tester);
+    await tap(tester, 'Play now');
+    await tap(tester, 'Play now');
+    expect(news.calls, 1);
+    expect(find.text("Downloading today's news…"), findsOneWidget);
+
+    news.result.complete(script);
+    await tester.pumpAndSettle();
+    expect(store.saved, [script]);
+    expect(find.text('Playing'), findsOneWidget);
+    await tap(tester, 'Play now');
+    expect(news.calls, 1);
+
+    status.addAll({'session': 'idle', 'lastBriefResult': 'Finished'});
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    expect(find.text('Last brief: Finished'), findsOneWidget);
+  });
+
+  testWidgets('no news means nothing is saved or played', (tester) async {
+    await open(tester);
+    await tap(tester, 'Play now');
+    news.result.completeError(
+      const SkillException("Today's news isn't out yet"),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text("Today's news isn't out yet"), findsOneWidget);
+    expect(store.saved, isEmpty);
+    expect(calls.map((c) => c.method), isNot(contains('playNow')));
   });
 
   testWidgets('cancel cancels the alarm', (tester) async {

@@ -35,6 +35,15 @@ class MainActivity : FlutterActivity() {
                         AlarmScheduler.cancel(this)
                         result.success(null)
                     }
+                    "getFilesDir" -> result.success(filesDir.path)
+                    "playNow" -> {
+                        if (JarvisSessionService.state == JarvisSessionService.State.IDLE) {
+                            JarvisSessionService.playBrief(this)
+                            result.success(null)
+                        } else {
+                            result.error("busy", "JARVIS is already speaking", null)
+                        }
+                    }
                     "getStatus" -> result.success(status())
                     "requestNotifications" -> {
                         requestNotifications()
@@ -55,6 +64,8 @@ class MainActivity : FlutterActivity() {
             "lastFiredAt" to record.lastFiredAt,
             "lastLateMs" to record.lastLateMs,
             "lastResult" to record.lastResult,
+            "session" to JarvisSessionService.state.name.lowercase(),
+            "lastBriefResult" to record.lastBriefResult,
         )
     }
 

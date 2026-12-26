@@ -2,7 +2,7 @@ package dev.dhruv.jarvis
 
 import android.content.Context
 
-/** What the app remembers about the alarm, so the screen can show it even without a cable. */
+/** What the app remembers about the alarm and the last brief, so the screen can show it even without a cable. */
 class AlarmRecord(context: Context) {
     private val prefs = context.getSharedPreferences("alarm_record", Context.MODE_PRIVATE)
 
@@ -14,6 +14,11 @@ class AlarmRecord(context: Context) {
     var lastResult: String?
         get() = prefs.getString("lastResult", null)
         set(value) = prefs.edit().putString("lastResult", value).apply()
+
+    /** How the last Play now session ended. */
+    var lastBriefResult: String?
+        get() = prefs.getString("lastBriefResult", null)
+        set(value) = prefs.edit().putString("lastBriefResult", value).apply()
 
     var askedForNotifications: Boolean
         get() = prefs.getBoolean("askedForNotifications", false)
