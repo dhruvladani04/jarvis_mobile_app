@@ -1,0 +1,415 @@
+package dev.dhruv.jarvis
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.graphics.drawable.Icon
+import android.media.AudioAttributes
+import android.media.AudioFocusRequest
+import android.media.AudioManager
+import android.media.MediaPlayer
+import android.os.Build
+import android.os.Handler
+import android.os.IBinder
+import android.os.Looper
+import android.os.PowerManager
+import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
+import android.util.Log
+import java.util.Locale
+
+const val TAG = "JARVIS"
+
+/**
+ * Plays a chime, then speaks a list of sentences on the alarm volume, with Pause and Stop
+ * on the lock screen. It knows nothing about where the sentences come from.
+ *
+ * Everything runs on the main thread; speech callbacks are posted there first.
+ */
+class JarvisSessionService : Service() {
+
+    companion object {
+        const val ACTION_START = "dev.dhruv.jarvis.START"
+        const val EXTRA_SENTENCES = "sentences"
+        const val EXTRA_SCHEDULED_AT = "scheduledAt"
+
+        private const val ACTION_PAUSE = "dev.dhruv.jarvis.PAUSE"
+        private const val ACTION_RESUME = "dev.dhruv.jarvis.RESUME"
+        private const val ACTION_STOP = "dev.dhruv.jarvis.STOP"
+
+        private const val CHANNEL_ID = "session"
+        private const val SESSION_NOTIFICATION = 1
+        private const val ERROR_NOTIFICATION = 2
+
+        private const val WAKE_LOCK_LIMIT_MS = 10 * 60_000L
+        private const val INIT_LIMIT_MS = 20_000L
+        private const val SENTENCE_LIMIT_MS = 60_000L
+    }
+
+    private val handler = Handler(Looper.getMainLooper())
+    private val notifications by lazy { getSystemService(NotificationManager::class.java) }
+    private val audio by lazy { getSystemService(AudioManager::class.java) }
+    private val wakeLock by lazy {
+        getSystemService(PowerManager::class.java)
+            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "jarvis:session")
+            .apply { setReferenceCounted(false) }
+    }
+
+    private var sentences: List<String> = emptyList()
+    private var index = 0
+    private var active = false
+    private var paused = false
+    private var pausedByFocusLoss = false
+    private var chimeDone = false
+    private var speechReady = false
+
+    /** Goes up whenever speech is stopped, so late callbacks from older speech are ignored. */
+    private var generation = 0
+
+    private var tts: TextToSpeech? = null
+    private var chime: MediaPlayer? = null
+    private var watchdog: Runnable? = null
+
+    private val focusRequest by lazy {
+        AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+            .setAudioAttributes(alarmAudio(AudioAttributes.CONTENT_TYPE_SPEECH))
+            .setOnAudioFocusChangeListener(::onFocusChange, handler)
+            .build()
+    }
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        val action = intent?.action
+        Log.i(TAG, "Service action: ${action?.substringAfterLast('.')}")
+        when {
+            action == ACTION_START -> start(intent)
+            !active -> stopSelf()
+            action == ACTION_PAUSE -> pause(byFocusLoss = false)
+            action == ACTION_RESUME -> resume()
+            action == ACTION_STOP -> finish("Stopped by you")
+        }
+        return START_NOT_STICKY
+    }
+
+    override fun onDestroy() {
+        releaseSession()
+        Log.i(TAG, "Service destroyed")
+        super.onDestroy()
+    }
+
+    // --- Session ---
+
+    private fun start(intent: Intent) {
+        releaseSession() // In case an alarm fires while a session is still open.
+        wakeLock.acquire(WAKE_LOCK_LIMIT_MS)
+
+        sentences = intent.getStringArrayListExtra(EXTRA_SENTENCES).orEmpty()
+        index = 0
+        paused = false
+        chimeDone = false
+        speechReady = false
+        active = true
+        showForeground()
+
+        val now = System.currentTimeMillis()
+        val late = now - intent.getLongExtra(EXTRA_SCHEDULED_AT, now)
+        AlarmRecord(this).apply {
+            alarmFired(now, late)
+            lastResult = "Started, not finished"
+        }
+        Log.i(TAG, "Session started, alarm was $late ms late")
+
+        if (sentences.isEmpty()) return fail("There was nothing to say.")
+        requestFocus()
+        startSpeechEngine()
+        playChime()
+    }
+
+    private fun pause(byFocusLoss: Boolean) {
+        if (paused) {
+            // A tap on Pause also cancels the automatic resume after an interruption.
+            if (!byFocusLoss) pausedByFocusLoss = false
+            return
+        }
+        paused = true
+        pausedByFocusLoss = byFocusLoss
+        disarmWatchdog()
+        generation++
+        tts?.stop()
+        stopChime()
+        chimeDone = true
+        // Keep the focus request after an interruption, so Android tells us when it ends.
+        if (!byFocusLoss) audio.abandonAudioFocusRequest(focusRequest)
+        updateNotification()
+        Log.i(TAG, "Paused at sentence ${index + 1}")
+        wakeLock.release()
+    }
+
+    private fun resume() {
+        if (!paused) return
+        wakeLock.acquire(WAKE_LOCK_LIMIT_MS)
+        paused = false
+        pausedByFocusLoss = false
+        requestFocus()
+        updateNotification()
+        Log.i(TAG, "Resumed from sentence ${index + 1}")
+        if (speechReady) speakWhenReady() else armInitWatchdog()
+    }
+
+    private fun finish(result: String) {
+        Log.i(TAG, "Session ended: $result")
+        AlarmRecord(this).lastResult = result
+        releaseSession()
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        stopSelf()
+    }
+
+    private fun fail(message: String) {
+        Log.e(TAG, "Session failed: $message")
+        notifications.notify(
+            ERROR_NOTIFICATION,
+            baseNotification()
+                .setContentTitle("JARVIS couldn't speak")
+                .setContentText(message)
+                .setStyle(Notification.BigTextStyle().bigText(message))
+                .setAutoCancel(true)
+                .build()
+        )
+        finish("Failed: $message")
+    }
+
+    private fun releaseSession() {
+        active = false
+        generation++
+        handler.removeCallbacksAndMessages(null)
+        watchdog = null
+        stopChime()
+        tts?.stop()
+        tts?.shutdown()
+        tts = null
+        audio.abandonAudioFocusRequest(focusRequest)
+        if (wakeLock.isHeld) wakeLock.release()
+    }
+
+    // --- Chime and speech ---
+
+    private fun playChime() {
+        val player = MediaPlayer.create(
+            this, R.raw.chime, alarmAudio(AudioAttributes.CONTENT_TYPE_SONIFICATION),
+            audio.generateAudioSessionId()
+        )
+        if (player == null) {
+            Log.w(TAG, "Chime could not be loaded, going straight to speech")
+            onChimeDone()
+            return
+        }
+        chime = player
+        player.setOnCompletionListener { onChimeDone() }
+        player.setOnErrorListener { _, what, extra ->
+            Log.w(TAG, "Chime failed ($what, $extra), going straight to speech")
+            onChimeDone()
+            true
+        }
+        player.start()
+        Log.i(TAG, "Chime playing")
+    }
+
+    private fun onChimeDone() {
+        stopChime()
+        chimeDone = true
+        speakWhenReady()
+    }
+
+    private fun stopChime() {
+        chime?.release()
+        chime = null
+    }
+
+    private fun startSpeechEngine() {
+        armInitWatchdog()
+        // Posted, because Android can call back before the constructor has returned.
+        tts = TextToSpeech(applicationContext) { status ->
+            handler.post { if (active && tts != null) onSpeechInit(status) }
+        }
+        Log.i(TAG, "Speech engine starting")
+    }
+
+    private fun onSpeechInit(status: Int) {
+        val engine = tts ?: return
+        if (status != TextToSpeech.SUCCESS) {
+            return fail("The speech engine didn't start (code $status). Check Text-to-speech in Settings.")
+        }
+        disarmWatchdog()
+
+        val hasEnglish = listOf(Locale.forLanguageTag("en-IN"), Locale.US)
+            .any { engine.setLanguage(it) >= TextToSpeech.LANG_AVAILABLE }
+        if (!hasEnglish) {
+            return fail("English voice data is missing. Install it from Text-to-speech in Settings.")
+        }
+        if (engine.setAudioAttributes(alarmAudio(AudioAttributes.CONTENT_TYPE_SPEECH)) !=
+            TextToSpeech.SUCCESS
+        ) {
+            return fail("The speech engine refused the alarm volume.")
+        }
+        engine.setOnUtteranceProgressListener(speechListener)
+        Log.i(TAG, "Speech ready: ${engine.defaultEngine}, voice ${engine.voice?.name}")
+        speechReady = true
+        speakWhenReady()
+    }
+
+    /** Speaks the current sentence once the chime is over and the engine is ready. */
+    private fun speakWhenReady() {
+        val engine = tts ?: return
+        if (!active || paused || !chimeDone || !speechReady) return
+        if (index >= sentences.size) return finish("Finished")
+
+        armWatchdog(SENTENCE_LIMIT_MS, "The speech engine stopped responding.")
+        Log.i(TAG, "Speaking sentence ${index + 1} of ${sentences.size}")
+        val queued = engine.speak(
+            sentences[index], TextToSpeech.QUEUE_FLUSH, null, "$generation:$index"
+        )
+        if (queued != TextToSpeech.SUCCESS) fail("The speech engine refused to speak.")
+    }
+
+    private val speechListener = object : UtteranceProgressListener() {
+        override fun onStart(utteranceId: String) {}
+
+        override fun onDone(utteranceId: String) = ifCurrent(utteranceId) {
+            disarmWatchdog()
+            index++
+            speakWhenReady()
+        }
+
+        @Deprecated("Replaced by onError(String, Int), but still abstract")
+        override fun onError(utteranceId: String) = onError(utteranceId, TextToSpeech.ERROR)
+
+        override fun onError(utteranceId: String, errorCode: Int) = ifCurrent(utteranceId) {
+            fail(
+                if (errorCode == TextToSpeech.ERROR_NOT_INSTALLED_YET) {
+                    "The voice data isn't downloaded yet. Install it from Text-to-speech in Settings."
+                } else {
+                    "Speech failed (code $errorCode)."
+                }
+            )
+        }
+
+        private fun ifCurrent(utteranceId: String, block: () -> Unit) {
+            handler.post { if (active && utteranceId == "$generation:$index") block() }
+        }
+    }
+
+    // --- Watchdog: if the engine goes quiet, say so instead of hanging ---
+
+    private fun armInitWatchdog() =
+        armWatchdog(INIT_LIMIT_MS, "The speech engine didn't start in time.")
+
+    private fun armWatchdog(limitMs: Long, message: String) {
+        disarmWatchdog()
+        watchdog = Runnable { fail(message) }.also { handler.postDelayed(it, limitMs) }
+    }
+
+    private fun disarmWatchdog() {
+        watchdog?.let(handler::removeCallbacks)
+        watchdog = null
+    }
+
+    // --- Audio ---
+
+    private fun alarmAudio(contentType: Int): AudioAttributes = AudioAttributes.Builder()
+        .setUsage(AudioAttributes.USAGE_ALARM)
+        .setContentType(contentType)
+        .build()
+
+    private fun requestFocus() {
+        // An alarm should be heard even if focus is refused, so this only logs.
+        val granted =
+            audio.requestAudioFocus(focusRequest) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+        Log.i(TAG, "Audio focus granted: $granted, alarm volume ${alarmVolume()}")
+    }
+
+    private fun onFocusChange(change: Int) {
+        if (!active) return
+        Log.i(TAG, "Audio focus change: $change")
+        when (change) {
+            AudioManager.AUDIOFOCUS_LOSS,
+            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> pause(byFocusLoss = true)
+            AudioManager.AUDIOFOCUS_GAIN -> if (pausedByFocusLoss) resume()
+        }
+    }
+
+    private fun alarmVolume() = audio.getStreamVolume(AudioManager.STREAM_ALARM)
+
+    // --- Notification ---
+
+    private fun showForeground() {
+        notifications.createNotificationChannel(
+            NotificationChannel(
+                CHANNEL_ID, "JARVIS speaking", NotificationManager.IMPORTANCE_HIGH
+            ).apply {
+                setSound(null, null) // The chime is played by the service.
+                lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+            }
+        )
+        notifications.cancel(ERROR_NOTIFICATION)
+        if (Build.VERSION.SDK_INT >= 29) {
+            startForeground(
+                SESSION_NOTIFICATION, sessionNotification(),
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
+            )
+        } else {
+            startForeground(SESSION_NOTIFICATION, sessionNotification())
+        }
+    }
+
+    private fun updateNotification() =
+        notifications.notify(SESSION_NOTIFICATION, sessionNotification())
+
+    private fun sessionNotification(): Notification {
+        val text = when {
+            alarmVolume() == 0 -> "Alarm volume is at zero, so you won't hear this"
+            paused -> "Paused"
+            else -> "Speaking"
+        }
+        val toggle =
+            if (paused) action("Resume", ACTION_RESUME) else action("Pause", ACTION_PAUSE)
+        return baseNotification()
+            .setContentTitle("JARVIS")
+            .setContentText(text)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .addAction(toggle)
+            .addAction(action("Stop", ACTION_STOP))
+            .apply {
+                if (Build.VERSION.SDK_INT >= 31) {
+                    setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
+                }
+            }
+            .build()
+    }
+
+    private fun baseNotification(): Notification.Builder =
+        Notification.Builder(this, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_stat_jarvis)
+            .setCategory(Notification.CATEGORY_ALARM)
+            .setVisibility(Notification.VISIBILITY_PUBLIC)
+            .setContentIntent(
+                PendingIntent.getActivity(
+                    this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE
+                )
+            )
+
+    private fun action(label: String, action: String): Notification.Action =
+        Notification.Action.Builder(
+            Icon.createWithResource(this, R.drawable.ic_stat_jarvis),
+            label,
+            PendingIntent.getService(
+                this, 0, Intent(this, JarvisSessionService::class.java).setAction(action),
+                PendingIntent.FLAG_IMMUTABLE
+            )
+        ).build()
+}
