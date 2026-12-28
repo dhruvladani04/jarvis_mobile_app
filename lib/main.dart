@@ -9,6 +9,7 @@ import 'core/script_store.dart';
 import 'core/skill.dart';
 import 'core/skill_registry.dart';
 import 'skills/news/news_brief_skill.dart';
+import 'ui/voice_picker.dart';
 
 const testSentences = [
   'Dhruv, this is JARVIS. The locked phone test is working.',
@@ -181,6 +182,7 @@ class _HomeScreenState extends State<HomeScreen> {
             label: const Text('Play now'),
           ),
           ListTile(title: const Text('News brief'), subtitle: Text(_briefText)),
+          VoicePicker(jarvis: widget.jarvis),
           const Divider(),
           FilledButton.tonal(
             onPressed: () => _setAlarm(const Duration(minutes: 3)),

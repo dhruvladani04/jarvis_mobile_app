@@ -46,6 +46,19 @@ class JarvisStatus {
   final String? lastBriefResult;
 }
 
+/// An English voice that works offline.
+class JarvisVoice {
+  const JarvisVoice({
+    required this.name,
+    required this.country,
+    required this.british,
+  });
+
+  final String name;
+  final String country;
+  final bool british;
+}
+
 /// Dart side of the "jarvis/core" channel.
 class JarvisChannel {
   const JarvisChannel();
@@ -69,6 +82,32 @@ class JarvisChannel {
 
   Future<void> requestNotifications() =>
       channel.invokeMethod('requestNotifications');
+
+  /// The offline English voices, British ones first, and the name of the chosen
+  /// one (null for the phone's default voice).
+  Future<({List<JarvisVoice> voices, String? chosen})> listVoices() async {
+    final map = (await channel.invokeMapMethod<String, Object?>('listVoices'))!;
+    return (
+      voices: [
+        for (final voice in (map['voices']! as List).cast<Map>())
+          JarvisVoice(
+            name: voice['name'] as String,
+            country: voice['country'] as String,
+            british: voice['british'] as bool,
+          ),
+      ],
+      chosen: map['chosen'] as String?,
+    );
+  }
+
+  /// Says a sample sentence, and completes when it's over.
+  Future<void> tryVoice(String name) => channel.invokeMethod('tryVoice', name);
+
+  /// Uses this voice everywhere. Null means the phone's default voice.
+  Future<void> chooseVoice(String? name) =>
+      channel.invokeMethod('chooseVoice', name);
+
+  Future<void> openVoiceSettings() => channel.invokeMethod('openVoiceSettings');
 
   Future<JarvisStatus> getStatus() async => JarvisStatus.fromMap(
     await channel.invokeMapMethod<String, Object?>('getStatus') ?? {},

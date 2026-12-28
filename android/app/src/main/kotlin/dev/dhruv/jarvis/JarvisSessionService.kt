@@ -25,6 +25,12 @@ import java.util.Locale
 
 const val TAG = "JARVIS"
 
+/** Sound that follows the alarm volume, whatever the media volume is. */
+fun alarmAudio(contentType: Int): AudioAttributes = AudioAttributes.Builder()
+    .setUsage(AudioAttributes.USAGE_ALARM)
+    .setContentType(contentType)
+    .build()
+
 /**
  * Plays a chime, then speaks a list of sentences on the alarm volume, with Pause and Stop
  * on the lock screen. The sentences come with the alarm, or from the saved script.
@@ -83,6 +89,8 @@ class JarvisSessionService : Service() {
     private var pausedByFocusLoss = false
     private var chimeDone = false
     private var speechReady = false
+    private var usingChosenVoice = false
+    private var chosenVoiceMissing = false
 
     /** Goes up whenever speech is stopped, so late callbacks from older speech are ignored. */
     private var generation = 0
@@ -155,6 +163,8 @@ class JarvisSessionService : Service() {
         pausedByFocusLoss = false
         chimeDone = false
         speechReady = false
+        usingChosenVoice = false
+        chosenVoiceMissing = false
         active = true
         state = State.SPEAKING
         showForeground()
@@ -287,9 +297,7 @@ class JarvisSessionService : Service() {
         }
         disarmWatchdog()
 
-        val hasEnglish = listOf(Locale.forLanguageTag("en-IN"), Locale.US)
-            .any { engine.setLanguage(it) >= TextToSpeech.LANG_AVAILABLE }
-        if (!hasEnglish) {
+        if (!useChosenVoice(engine) && !useDefaultVoice(engine)) {
             return fail("English voice data is missing. Install it from Text-to-speech in Settings.")
         }
         if (engine.setAudioAttributes(alarmAudio(AudioAttributes.CONTENT_TYPE_SPEECH)) !=
@@ -303,11 +311,33 @@ class JarvisSessionService : Service() {
         speakWhenReady()
     }
 
+    private fun useChosenVoice(engine: TextToSpeech): Boolean {
+        val name = VoiceStore(this).chosen ?: return false
+        val voice = VoiceCatalog.find(engine, name)
+        usingChosenVoice = voice != null && engine.setVoice(voice) == TextToSpeech.SUCCESS
+        if (!usingChosenVoice) reportChosenVoiceMissing(name)
+        return usingChosenVoice
+    }
+
+    private fun useDefaultVoice(engine: TextToSpeech): Boolean =
+        listOf(Locale.forLanguageTag("en-IN"), Locale.US)
+            .any { engine.setLanguage(it) >= TextToSpeech.LANG_AVAILABLE }
+
+    private fun reportChosenVoiceMissing(name: String?) {
+        Log.w(TAG, "Chosen voice $name can't be used, falling back to the default")
+        chosenVoiceMissing = true
+        updateNotification()
+    }
+
     /** Speaks the current sentence once the chime is over and the engine is ready. */
     private fun speakWhenReady() {
         val engine = tts ?: return
         if (!active || paused || !chimeDone || !speechReady) return
-        if (index >= sentences.size) return finish("Finished")
+        if (index >= sentences.size) {
+            return finish(
+                if (chosenVoiceMissing) "Finished, but your chosen voice is missing" else "Finished"
+            )
+        }
 
         armWatchdog(SENTENCE_LIMIT_MS, "The speech engine stopped responding.")
         Log.i(TAG, "Speaking sentence ${index + 1} of ${sentences.size}")
@@ -330,6 +360,14 @@ class JarvisSessionService : Service() {
         override fun onError(utteranceId: String) = onError(utteranceId, TextToSpeech.ERROR)
 
         override fun onError(utteranceId: String, errorCode: Int) = ifCurrent(utteranceId) {
+            val engine = tts
+            if (usingChosenVoice && engine != null && useDefaultVoice(engine)) {
+                // The voice was listed but doesn't work, so say this sentence again without it.
+                usingChosenVoice = false
+                reportChosenVoiceMissing(VoiceStore(this@JarvisSessionService).chosen)
+                generation++
+                return@ifCurrent speakWhenReady()
+            }
             fail(
                 if (errorCode == TextToSpeech.ERROR_NOT_INSTALLED_YET) {
                     "The voice data isn't downloaded yet. Install it from Text-to-speech in Settings."
@@ -360,11 +398,6 @@ class JarvisSessionService : Service() {
     }
 
     // --- Audio ---
-
-    private fun alarmAudio(contentType: Int): AudioAttributes = AudioAttributes.Builder()
-        .setUsage(AudioAttributes.USAGE_ALARM)
-        .setContentType(contentType)
-        .build()
 
     private fun requestFocus() {
         // An alarm should be heard even if focus is refused, so this only logs.
@@ -414,6 +447,7 @@ class JarvisSessionService : Service() {
         val text = when {
             alarmVolume() == 0 -> "Alarm volume is at zero, so you won't hear this"
             paused -> "Paused"
+            chosenVoiceMissing -> "Speaking in the default voice, because yours is missing"
             else -> "Speaking"
         }
         val toggle =

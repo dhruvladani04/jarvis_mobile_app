@@ -5,12 +5,15 @@ import android.app.NotificationManager
 import android.content.Intent
 import android.os.Build
 import android.provider.Settings
+import android.speech.tts.Voice
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 /** Kotlin side of the "jarvis/core" channel. */
 class MainActivity : FlutterActivity() {
+
+    private val voices by lazy { VoiceCatalog(this) }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -38,11 +41,37 @@ class MainActivity : FlutterActivity() {
                     "getFilesDir" -> result.success(filesDir.path)
                     "playNow" -> {
                         if (JarvisSessionService.state == JarvisSessionService.State.IDLE) {
+                            voices.stop()
                             JarvisSessionService.playBrief(this)
                             result.success(null)
                         } else {
                             result.error("busy", "JARVIS is already speaking", null)
                         }
+                    }
+                    "listVoices" -> voices.list { list ->
+                        if (list == null) {
+                            result.error("no_speech", "The speech engine didn't start", null)
+                        } else {
+                            result.success(voiceList(list))
+                        }
+                    }
+                    "tryVoice" -> {
+                        if (JarvisSessionService.state == JarvisSessionService.State.IDLE) {
+                            voices.tryOut(call.arguments as String) { error ->
+                                if (error == null) result.success(null)
+                                else result.error("voice_failed", error, null)
+                            }
+                        } else {
+                            result.error("busy", "JARVIS is already speaking", null)
+                        }
+                    }
+                    "chooseVoice" -> {
+                        VoiceStore(this).chosen = call.arguments as String?
+                        result.success(null)
+                    }
+                    "openVoiceSettings" -> {
+                        startActivity(Intent("com.android.settings.TTS_SETTINGS"))
+                        result.success(null)
                     }
                     "getStatus" -> result.success(status())
                     "requestNotifications" -> {
@@ -53,6 +82,22 @@ class MainActivity : FlutterActivity() {
                 }
             }
     }
+
+    override fun onDestroy() {
+        voices.close()
+        super.onDestroy()
+    }
+
+    private fun voiceList(list: List<Voice>): Map<String, Any?> = mapOf(
+        "chosen" to VoiceStore(this).chosen,
+        "voices" to list.map {
+            mapOf(
+                "name" to it.name,
+                "country" to it.locale.displayCountry,
+                "british" to VoiceCatalog.isBritish(it),
+            )
+        },
+    )
 
     private fun status(): Map<String, Any?> {
         val record = AlarmRecord(this)

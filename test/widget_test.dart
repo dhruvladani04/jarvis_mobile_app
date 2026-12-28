@@ -147,6 +147,9 @@ void main() {
       'lastResult': 'Finished',
     });
     await open(tester);
-    expect(find.textContaining('08:00:01, 1.2 s late'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.textContaining('08:00:01, 1.2 s late'),
+      200,
+    );
   });
 }
