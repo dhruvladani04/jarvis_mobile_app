@@ -26,12 +26,15 @@ class MainActivity : FlutterActivity() {
                         if (delaySeconds == null || sentences.isNullOrEmpty()) {
                             result.error("bad_args", "delaySeconds and sentences are required", null)
                         } else {
-                            try {
-                                AlarmScheduler.schedule(this, delaySeconds * 1000, sentences)
-                                result.success(null)
-                            } catch (e: SecurityException) {
-                                result.error("exact_alarm_denied", "Exact alarms are not allowed", null)
-                            }
+                            schedule(delaySeconds, sentences, result)
+                        }
+                    }
+                    "scheduleBackgroundBrief" -> {
+                        val delaySeconds = call.argument<Number>("delaySeconds")?.toLong()
+                        if (delaySeconds == null) {
+                            result.error("bad_args", "delaySeconds is required", null)
+                        } else {
+                            schedule(delaySeconds, null, result)
                         }
                     }
                     "cancelAlarm" -> {
@@ -86,6 +89,15 @@ class MainActivity : FlutterActivity() {
     override fun onDestroy() {
         voices.close()
         super.onDestroy()
+    }
+
+    private fun schedule(
+        delaySeconds: Long, sentences: List<String>?, result: MethodChannel.Result
+    ) = try {
+        AlarmScheduler.schedule(this, delaySeconds * 1000, sentences)
+        result.success(null)
+    } catch (e: SecurityException) {
+        result.error("exact_alarm_denied", "Exact alarms are not allowed", null)
     }
 
     private fun voiceList(list: List<Voice>): Map<String, Any?> = mapOf(

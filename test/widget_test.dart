@@ -117,6 +117,15 @@ void main() {
     expect(calls.map((c) => c.method), isNot(contains('playNow')));
   });
 
+  testWidgets('background test sets an alarm 2 minutes ahead', (tester) async {
+    await open(tester);
+    await tap(tester, 'Test in background');
+    final call = calls.singleWhere(
+      (c) => c.method == 'scheduleBackgroundBrief',
+    );
+    expect(call.arguments['delaySeconds'], 120);
+  });
+
   testWidgets('cancel cancels the alarm', (tester) async {
     await open(tester);
     await tap(tester, 'Cancel');

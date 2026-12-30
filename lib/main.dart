@@ -1,12 +1,11 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'background.dart';
 import 'core/jarvis_channel.dart';
 import 'core/script_store.dart';
-import 'core/skill.dart';
 import 'core/skill_registry.dart';
 import 'skills/news/news_brief_skill.dart';
 import 'ui/voice_picker.dart';
@@ -128,15 +127,11 @@ class _HomeScreenState extends State<HomeScreen> {
     });
     String? problem;
     try {
-      final script = await widget.skills[NewsBriefSkill.skillId].prepare(
-        SkillContext(now: DateTime.now()),
+      problem = await saveBrief(
+        widget.skills[NewsBriefSkill.skillId],
+        widget.store,
       );
-      await widget.store.save(script);
-      await widget.jarvis.playNow();
-    } on SkillException catch (e) {
-      problem = e.message;
-    } on FileSystemException {
-      problem = "Couldn't save the news. Check the phone's free storage.";
+      if (problem == null) await widget.jarvis.playNow();
     } on PlatformException catch (e) {
       problem = e.message ?? e.code;
     }
@@ -152,6 +147,7 @@ class _HomeScreenState extends State<HomeScreen> {
   String get _briefText {
     if (_downloading) return "Downloading today's news…";
     return switch (_session) {
+      SessionState.preparing => "Getting today's news in the background",
       SessionState.speaking => 'Playing',
       SessionState.paused => 'Paused',
       SessionState.idle =>
@@ -191,6 +187,14 @@ class _HomeScreenState extends State<HomeScreen> {
           FilledButton.tonal(
             onPressed: () => _setAlarm(const Duration(minutes: 30)),
             child: const Text('Test in 30 minutes'),
+          ),
+          FilledButton.tonal(
+            onPressed: () => _run(
+              () => widget.jarvis.scheduleBackgroundBrief(
+                const Duration(minutes: 2),
+              ),
+            ),
+            child: const Text('Test in background'),
           ),
           OutlinedButton(
             onPressed: () => _run(widget.jarvis.cancelAlarm),

@@ -1,6 +1,6 @@
 import 'package:flutter/services.dart';
 
-enum SessionState { idle, speaking, paused }
+enum SessionState { idle, preparing, speaking, paused }
 
 /// What the Kotlin side knows about permissions, the alarm and the session.
 class JarvisStatus {
@@ -71,11 +71,24 @@ class JarvisChannel {
         'sentences': sentences,
       });
 
+  /// Sets an alarm that gets the news and reads it with the app closed.
+  Future<void> scheduleBackgroundBrief(Duration delay) => channel.invokeMethod(
+    'scheduleBackgroundBrief',
+    {'delaySeconds': delay.inSeconds},
+  );
+
   Future<void> cancelAlarm() => channel.invokeMethod('cancelAlarm');
 
   /// The app's private folder, as Kotlin sees it.
   Future<String> getFilesDir() async =>
       (await channel.invokeMethod<String>('getFilesDir'))!;
+
+  /// Tells the waiting service that the background brief is saved.
+  Future<void> briefReady() => channel.invokeMethod('briefReady');
+
+  /// Tells the waiting service why there is no background brief.
+  Future<void> briefFailed(String problem) =>
+      channel.invokeMethod('briefFailed', problem);
 
   /// Reads the saved script aloud.
   Future<void> playNow() => channel.invokeMethod('playNow');

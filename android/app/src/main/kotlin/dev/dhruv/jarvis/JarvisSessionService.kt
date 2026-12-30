@@ -18,6 +18,7 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
+import android.os.SystemClock
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.util.Log
@@ -70,7 +71,7 @@ class JarvisSessionService : Service() {
         }
     }
 
-    enum class State { IDLE, SPEAKING, PAUSED }
+    enum class State { IDLE, PREPARING, SPEAKING, PAUSED }
 
     private val handler = Handler(Looper.getMainLooper())
     private val notifications by lazy { getSystemService(NotificationManager::class.java) }
@@ -85,6 +86,9 @@ class JarvisSessionService : Service() {
     private var index = 0
     private var active = false
     private var isBrief = false
+    private var fromAlarm = false
+    private var background: BackgroundBrief? = null
+    private var buildTime: String? = null
     private var paused = false
     private var pausedByFocusLoss = false
     private var chimeDone = false
@@ -131,7 +135,8 @@ class JarvisSessionService : Service() {
     // --- Session ---
 
     private fun startAlarm(intent: Intent) {
-        openSession(brief = false)
+        val lines = intent.getStringArrayListExtra(EXTRA_SENTENCES)
+        openSession(brief = lines == null, alarm = true)
         val now = System.currentTimeMillis()
         val late = now - intent.getLongExtra(EXTRA_SCHEDULED_AT, now)
         AlarmRecord(this).apply {
@@ -139,13 +144,31 @@ class JarvisSessionService : Service() {
             lastResult = "Started, not finished"
         }
         Log.i(TAG, "Session started, alarm was $late ms late")
-        speak(intent.getStringArrayListExtra(EXTRA_SENTENCES).orEmpty())
+        if (lines == null) buildBrief() else speak(lines)
+    }
+
+    /** Has Dart write a new script, then reads it. */
+    private fun buildBrief() {
+        state = State.PREPARING
+        updateNotification()
+        val startedAt = SystemClock.elapsedRealtime()
+        background = BackgroundBrief(this) { problem ->
+            background = null
+            val seconds = "%.1f s".format(Locale.US, (SystemClock.elapsedRealtime() - startedAt) / 1000.0)
+            Log.i(TAG, "Background build took $seconds: ${problem ?: "ready"}")
+            buildTime = seconds
+            if (problem == null) speakBrief() else fail(problem)
+        }.also { it.start() }
     }
 
     private fun startBrief() {
-        openSession(brief = true)
-        AlarmRecord(this).lastBriefResult = "Started, not finished"
+        openSession(brief = true, alarm = false)
         Log.i(TAG, "Session started by Play now")
+        speakBrief()
+    }
+
+    private fun speakBrief() {
+        AlarmRecord(this).lastBriefResult = "Started, not finished"
         val lines = try {
             BriefScript.load(filesDir)
         } catch (e: BriefScript.Unusable) {
@@ -154,10 +177,12 @@ class JarvisSessionService : Service() {
         speak(lines)
     }
 
-    private fun openSession(brief: Boolean) {
+    private fun openSession(brief: Boolean, alarm: Boolean) {
         releaseSession() // In case an alarm fires while a session is still open.
         wakeLock.acquire(WAKE_LOCK_LIMIT_MS)
         isBrief = brief
+        fromAlarm = alarm
+        buildTime = null
         index = 0
         paused = false
         pausedByFocusLoss = false
@@ -173,12 +198,16 @@ class JarvisSessionService : Service() {
     private fun speak(lines: List<String>) {
         sentences = lines
         if (sentences.isEmpty()) return fail("There was nothing to say.")
+        state = State.SPEAKING
+        updateNotification()
+        wakeLock.acquire(WAKE_LOCK_LIMIT_MS) // Starts the limit again after a slow download.
         requestFocus()
         startSpeechEngine()
         playChime()
     }
 
     private fun pause(byFocusLoss: Boolean) {
+        if (state == State.PREPARING) return // Nothing to pause yet.
         if (paused) {
             // A tap on Pause also cancels the automatic resume after an interruption.
             if (!byFocusLoss) pausedByFocusLoss = false
@@ -213,7 +242,10 @@ class JarvisSessionService : Service() {
 
     private fun finish(result: String) {
         Log.i(TAG, "Session ended: $result")
-        AlarmRecord(this).apply { if (isBrief) lastBriefResult = result else lastResult = result }
+        AlarmRecord(this).apply {
+            if (isBrief) lastBriefResult = result
+            if (fromAlarm) lastResult = result + buildTime?.let { " (background work took $it)" }.orEmpty()
+        }
         releaseSession()
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
@@ -239,6 +271,8 @@ class JarvisSessionService : Service() {
         generation++
         handler.removeCallbacksAndMessages(null)
         watchdog = null
+        background?.cancel()
+        background = null
         stopChime()
         tts?.stop()
         tts?.shutdown()
@@ -446,6 +480,7 @@ class JarvisSessionService : Service() {
     private fun sessionNotification(): Notification {
         val text = when {
             alarmVolume() == 0 -> "Alarm volume is at zero, so you won't hear this"
+            state == State.PREPARING -> "Getting today's news"
             paused -> "Paused"
             chosenVoiceMissing -> "Speaking in the default voice, because yours is missing"
             else -> "Speaking"
@@ -457,7 +492,7 @@ class JarvisSessionService : Service() {
             .setContentText(text)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
-            .addAction(toggle)
+            .apply { if (state != State.PREPARING) addAction(toggle) }
             .addAction(action("Stop", ACTION_STOP))
             .apply {
                 if (Build.VERSION.SDK_INT >= 31) {

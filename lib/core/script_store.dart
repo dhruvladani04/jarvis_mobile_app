@@ -16,8 +16,10 @@ class ScriptStore {
   Future<void> save(Script script) async {
     final folder = Directory('${await jarvis.getFilesDir()}/brief');
     await folder.create(recursive: true);
-    // Written under another name first, so Kotlin never reads half a file.
-    final temp = File('${folder.path}/script.json.tmp');
+    // Written under another name first, so Kotlin never reads half a file. The
+    // name is unique, because the screen and the background can both be saving.
+    final now = DateTime.now().microsecondsSinceEpoch;
+    final temp = File('${folder.path}/script.$now.tmp');
     await temp.writeAsString(jsonEncode(_toJson(script)), flush: true);
     await temp.rename('${folder.path}/script.json');
   }
