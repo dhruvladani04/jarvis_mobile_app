@@ -14,6 +14,11 @@ class JarvisStatus {
     this.session = SessionState.idle,
     this.lastBriefResult,
     this.morningOn = false,
+    required this.firstCheck,
+    required this.aloudUntil,
+    required this.lastCheckAt,
+    required this.days,
+    this.playedToday = false,
     this.nextCheck,
     this.lastCheckResult,
     this.testOn = false,
@@ -39,6 +44,11 @@ class JarvisStatus {
           SessionState.values.asNameMap()[map['session']] ?? SessionState.idle,
       lastBriefResult: map['lastBriefResult'] as String?,
       morningOn: map['morningOn'] == true,
+      firstCheck: map['firstCheck']! as String,
+      aloudUntil: map['aloudUntil']! as String,
+      lastCheckAt: map['lastCheckAt']! as String,
+      days: (map['days']! as List).cast<int>(),
+      playedToday: map['playedToday'] == true,
       nextCheck: time('nextCheck'),
       lastCheckResult: map['lastCheckResult'] as String?,
       testOn: map['testOn'] == true,
@@ -55,6 +65,17 @@ class JarvisStatus {
   final SessionState session;
   final String? lastBriefResult;
   final bool morningOn;
+
+  /// The morning schedule in India time, like '09:30'.
+  final String firstCheck;
+  final String aloudUntil;
+  final String lastCheckAt;
+
+  /// Weekdays from 1 (Monday) to 7.
+  final List<int> days;
+
+  /// Today's brief was played or announced, so there are no more checks today.
+  final bool playedToday;
   final DateTime? nextCheck;
   final String? lastCheckResult;
   final bool testOn;
@@ -129,12 +150,14 @@ class JarvisChannel {
   Future<String> getFilesDir() async =>
       (await channel.invokeMethod<String>('getFilesDir'))!;
 
-  /// Turns the morning brief on. [firstCheck] is India time, like '09:30', and
-  /// [days] are weekdays from 1 (Monday) to 7.
+  /// Saves the morning schedule, and moves the next check if it's on.
+  /// [firstCheck] is India time, like '09:30', and [days] are weekdays from 1
+  /// (Monday) to 7.
   Future<void> saveSchedule(String firstCheck, List<int> days) => channel
       .invokeMethod('saveSchedule', {'firstCheck': firstCheck, 'days': days});
 
-  Future<void> cancelSchedule() => channel.invokeMethod('cancelSchedule');
+  Future<void> setMorningOn(bool on) =>
+      channel.invokeMethod('setMorningOn', on);
 
   /// Starts a separate, fast schedule: first check in 2 minutes, then every
   /// minute.

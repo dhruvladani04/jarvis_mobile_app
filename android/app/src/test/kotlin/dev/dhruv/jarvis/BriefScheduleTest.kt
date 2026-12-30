@@ -7,6 +7,7 @@ import java.time.LocalDate
 import java.time.LocalTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -83,6 +84,55 @@ class BriefScheduleTest {
         val sameDay = schedule.copy(days = setOf(DayOfWeek.WEDNESDAY))
         assertEquals(at("09:30", today.plusDays(7)), sameDay.nextAfter(at("15:00"), today))
         assertNull(schedule.copy(days = emptySet()).nextAfter(at("08:00"), null))
+    }
+
+    @Test fun `first check at 7 AM moves the limits along`() {
+        val early = schedule.copy(firstCheck = LocalTime.of(7, 0))
+        val checks = early.checksOn(today)
+        assertEquals(at("08:00"), checks.aloudUntil)
+        assertEquals(at("11:30"), checks.last)
+        assertEquals(CheckAction.SAY_NOT_YET, checks.decide(at("07:00"), News.NOT_YET))
+        assertEquals(CheckAction.READ_ALOUD, checks.decide(at("08:00"), News.UP))
+        assertEquals(CheckAction.NOTIFY, checks.decide(at("08:15"), News.UP))
+        assertEquals(at("07:00", tomorrow), early.nextAfter(at("11:30"), null))
+    }
+
+    @Test fun `first check at 6 PM still ends on the same day`() {
+        val late = schedule.copy(firstCheck = LocalTime.of(18, 0))
+        val checks = late.checksOn(today)
+        assertNull(late.problem)
+        assertEquals(at("19:00"), checks.aloudUntil)
+        assertEquals(at("22:30"), checks.last)
+        assertEquals(CheckAction.READ_ALOUD, checks.decide(at("19:00"), News.UP))
+        assertEquals(CheckAction.NOTIFY, checks.decide(at("22:30"), News.UP))
+        assertEquals(at("18:00", tomorrow), late.nextAfter(at("22:30"), null))
+    }
+
+    @Test fun `only times from 5 AM to 6 PM and at least one day are allowed`() {
+        fun problem(time: String) = schedule.copy(firstCheck = LocalTime.parse(time)).problem
+        assertNull(problem("05:00"))
+        assertNotNull(problem("04:59"))
+        assertNotNull(problem("18:01"))
+        assertNotNull(schedule.copy(days = emptySet()).problem)
+    }
+
+    @Test fun `without a saved time or days it's 9_30 every day`() =
+        assertEquals(schedule, BriefSchedule())
+
+    @Test fun `weekdays only, on a Friday evening, waits for Monday`() {
+        val weekdays = schedule.copy(
+            days = DayOfWeek.entries.toSet() - setOf(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY)
+        )
+        val friday = LocalDate.of(2027, 1, 1)
+        val monday = LocalDate.of(2027, 1, 4)
+        assertEquals(at("09:30", monday), weekdays.nextAfter(at("19:00", friday), friday))
+        assertEquals(at("09:30", monday), weekdays.nextAfter(at("19:00", friday), null))
+    }
+
+    @Test fun `a new time on a day that already played starts the next day`() {
+        val later = schedule.copy(firstCheck = LocalTime.of(16, 0))
+        assertEquals(at("16:00", tomorrow), later.nextAfter(at("12:00"), today))
+        assertEquals(at("16:00"), later.nextAfter(at("12:00"), today.minusDays(1)))
     }
 
     @Test fun `test schedule follows the same rules, faster`() {

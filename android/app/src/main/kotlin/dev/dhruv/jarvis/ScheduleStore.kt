@@ -29,12 +29,26 @@ class ScheduleStore private constructor(private val context: Context, val isTest
     val nextCheck: Instant?
         get() = if (prefs.contains("next")) Instant.ofEpochMilli(prefs.getLong("next", 0)) else null
 
-    fun saveMorning(firstCheck: LocalTime, days: Set<DayOfWeek>) {
-        prefs.edit()
-            .putBoolean("on", true)
-            .putString("firstCheck", firstCheck.toString())
-            .putString("days", days.joinToString(",") { it.name })
-            .apply()
+    /** The time and days of the morning schedule, also while it's off. */
+    var schedule: BriefSchedule
+        get() {
+            val default = BriefSchedule()
+            return BriefSchedule(
+                prefs.getString("firstCheck", null)?.let(LocalTime::parse) ?: default.firstCheck,
+                prefs.getString("days", null)?.split(",")?.filter { it.isNotEmpty() }
+                    ?.map(DayOfWeek::valueOf)?.toSet()?.ifEmpty { null } ?: default.days
+            )
+        }
+        set(value) {
+            prefs.edit()
+                .putString("firstCheck", value.firstCheck.toString())
+                .putString("days", value.days.joinToString(",") { it.name })
+                .apply()
+            setNextAlarm(Instant.now())
+        }
+
+    fun turnOn() {
+        prefs.edit().putBoolean("on", true).apply()
         setNextAlarm(Instant.now())
     }
 
@@ -55,12 +69,12 @@ class ScheduleStore private constructor(private val context: Context, val isTest
     }
 
     fun checksFor(planned: Instant): DayChecks =
-        if (isTest) testChecks() else morning().checksOn(planned.atZone(INDIA).toLocalDate())
+        if (isTest) testChecks() else schedule.checksOn(planned.atZone(INDIA).toLocalDate())
 
     /** Sets the alarm for the first check after [time], or none if there are no more. */
     fun setNextAlarm(time: Instant) {
         if (!isOn) return
-        val next = if (isTest) testChecks().nextAfter(time) else morning().nextAfter(time, doneOn())
+        val next = if (isTest) testChecks().nextAfter(time) else schedule.nextAfter(time, doneOn())
         if (next == null) return turnOff()
         AlarmScheduler.setCheck(context, next, isTest)
         prefs.edit().putLong("next", next.toEpochMilli()).apply()
@@ -93,12 +107,6 @@ class ScheduleStore private constructor(private val context: Context, val isTest
         prefs.edit().putInt("pretendMissing", left - 1).apply()
         return News.NOT_YET
     }
-
-    private fun morning() = BriefSchedule(
-        LocalTime.parse(prefs.getString("firstCheck", "09:30")),
-        prefs.getString("days", "").orEmpty().split(",").filter { it.isNotEmpty() }
-            .map(DayOfWeek::valueOf).toSet()
-    )
 
     private fun testChecks() = DayChecks(
         Instant.ofEpochMilli(prefs.getLong("first", 0)),

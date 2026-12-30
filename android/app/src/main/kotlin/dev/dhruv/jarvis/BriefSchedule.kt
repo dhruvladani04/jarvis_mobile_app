@@ -17,7 +17,8 @@ enum class CheckAction { READ_ALOUD, NOTIFY, SAY_NOT_YET, SAY_UNREACHABLE, STAY_
 
 /**
  * The checks of one day: every [interval] from [first] on. The brief is read aloud at the first
- * five (9:30 to 10:30) and only announced after that, until the last one (2:00 PM).
+ * five (9:30 to 10:30) and only announced after that, until the last one (2:00 PM). With another
+ * first check, everything moves along.
  *
  * No Android code in this file, so all of it can be unit tested.
  */
@@ -26,7 +27,7 @@ data class DayChecks(
     val interval: Duration = Duration.ofMinutes(15),
     val neverAloud: Boolean = false, // For testing what happens after 10:30.
 ) {
-    private val aloudUntil: Instant = first + interval.multipliedBy(4)
+    val aloudUntil: Instant = first + interval.multipliedBy(4)
     val last: Instant = first + interval.multipliedBy(18)
 
     /** The first check later than [time], or null if there are none left. */
@@ -47,7 +48,18 @@ data class DayChecks(
 }
 
 /** The daily schedule, in India time. */
-data class BriefSchedule(val firstCheck: LocalTime, val days: Set<DayOfWeek>) {
+data class BriefSchedule(
+    val firstCheck: LocalTime = LocalTime.of(9, 30),
+    val days: Set<DayOfWeek> = DayOfWeek.entries.toSet(),
+) {
+    /** Why this schedule can't be used, or null. The limits keep all checks on the same day. */
+    val problem: String?
+        get() = when {
+            firstCheck !in LocalTime.of(5, 0)..LocalTime.of(18, 0) ->
+                "Choose a time from 5:00 AM to 6:00 PM"
+            days.isEmpty() -> "Choose at least one day"
+            else -> null
+        }
 
     fun checksOn(date: LocalDate) = DayChecks(date.atTime(firstCheck).atZone(INDIA).toInstant())
 

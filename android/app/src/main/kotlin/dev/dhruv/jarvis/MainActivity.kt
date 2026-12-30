@@ -11,6 +11,7 @@ import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.time.DayOfWeek
+import java.time.Instant
 import java.time.LocalTime
 
 /** Kotlin side of the "jarvis/core" channel. */
@@ -40,15 +41,22 @@ class MainActivity : FlutterActivity() {
                             schedule(delaySeconds, null, result)
                         }
                     }
-                    "saveSchedule" -> ifAllowed(result) {
-                        ScheduleStore.morning(this).saveMorning(
+                    "saveSchedule" -> {
+                        val schedule = BriefSchedule(
                             LocalTime.parse(call.argument<String>("firstCheck")),
                             call.argument<List<Int>>("days")!!.map(DayOfWeek::of).toSet()
                         )
+                        val problem = schedule.problem
+                        if (problem != null) {
+                            result.error("bad_schedule", problem, null)
+                        } else {
+                            ifAllowed(result) { ScheduleStore.morning(this).schedule = schedule }
+                        }
                     }
-                    "cancelSchedule" -> {
-                        ScheduleStore.morning(this).turnOff()
-                        result.success(null)
+                    "setMorningOn" -> ifAllowed(result) {
+                        ScheduleStore.morning(this).run {
+                            if (call.arguments as Boolean) turnOn() else turnOff()
+                        }
                     }
                     "startTestSchedule" -> ifAllowed(result) {
                         ScheduleStore.test(this).startTest(
@@ -152,6 +160,8 @@ class MainActivity : FlutterActivity() {
         val record = AlarmRecord(this)
         val morning = ScheduleStore.morning(this)
         val test = ScheduleStore.test(this)
+        val now = Instant.now()
+        val today = morning.schedule.checksOn(now.atZone(INDIA).toLocalDate())
         return mapOf(
             "notificationsAllowed" to
                 getSystemService(NotificationManager::class.java).areNotificationsEnabled(),
@@ -163,12 +173,20 @@ class MainActivity : FlutterActivity() {
             "session" to JarvisSessionService.state.name.lowercase(),
             "lastBriefResult" to record.lastBriefResult,
             "morningOn" to morning.isOn,
+            "firstCheck" to timeInIndia(today.first),
+            "aloudUntil" to timeInIndia(today.aloudUntil),
+            "lastCheckAt" to timeInIndia(today.last),
+            "days" to morning.schedule.days.map { it.value }.sorted(),
+            "playedToday" to morning.isDone(now),
             "nextCheck" to morning.nextCheck?.toEpochMilli(),
             "lastCheckResult" to CheckLog(this).lastResult(),
             "testOn" to test.isOn,
             "nextTestCheck" to test.nextCheck?.toEpochMilli(),
         )
     }
+
+    /** Like 09:30. */
+    private fun timeInIndia(time: Instant) = time.atZone(INDIA).toLocalTime().toString()
 
     /** Shows the system dialog, or the settings page once Android stops showing the dialog. */
     private fun requestNotifications() {

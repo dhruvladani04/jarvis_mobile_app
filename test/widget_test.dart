@@ -8,6 +8,7 @@ import 'package:jarvis/core/skill.dart';
 import 'package:jarvis/core/skill_registry.dart';
 import 'package:jarvis/main.dart';
 import 'package:jarvis/skills/news/news_brief_skill.dart';
+import 'package:jarvis/ui/testing_section.dart';
 import 'package:material_ui/material_ui.dart';
 
 class FakeNews implements Skill {
@@ -50,7 +51,14 @@ void main() {
 
   setUp(() {
     calls = [];
-    status = {'notificationsAllowed': true, 'exactAlarmsAllowed': true};
+    status = {
+      'notificationsAllowed': true,
+      'exactAlarmsAllowed': true,
+      'firstCheck': '09:30',
+      'aloudUntil': '10:30',
+      'lastCheckAt': '14:00',
+      'days': [1, 2, 3, 4, 5, 6, 7],
+    };
     denyAlarm = false;
     log = [];
     news = FakeNews();
@@ -62,6 +70,14 @@ void main() {
       }
       if (call.method == 'getCheckLog') return log;
       if (call.method == 'playNow') status['session'] = 'speaking';
+      if (call.method == 'saveSchedule') {
+        final args = call.arguments as Map;
+        if (args['firstCheck'] == '04:00') {
+          throw PlatformException(code: 'bad', message: 'Choose another time');
+        }
+        status['firstCheck'] = args['firstCheck'];
+        status['days'] = args['days'];
+      }
       return call.method == 'getStatus' ? status : null;
     });
   });
@@ -71,7 +87,7 @@ void main() {
     await tester.scrollUntilVisible(
       find.text(label),
       100,
-      scrollable: find.byType(Scrollable).first,
+      scrollable: find.byType(Scrollable).hitTestable().first,
     );
     await tester.ensureVisible(find.text(label));
     await tester.pumpAndSettle();
@@ -86,8 +102,122 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('test buttons schedule the right delay', (tester) async {
+  Future<void> openSettings(WidgetTester tester) async {
     await open(tester);
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> openTesting(WidgetTester tester) async {
+    await openSettings(tester);
+    await tap(tester, 'Testing');
+  }
+
+  /// Types a time into the time picker, which opens as a clock.
+  Future<void> chooseTime(
+    WidgetTester tester,
+    String hour,
+    String minute,
+  ) async {
+    await tap(tester, 'First check');
+    await tester.tap(find.byIcon(Icons.keyboard_outlined));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, hour);
+    await tester.enterText(find.byType(TextField).last, minute);
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('home only has the brief, and settings are behind the gear', (
+    tester,
+  ) async {
+    await openSettings(tester);
+    expect(find.text('First check'), findsOneWidget);
+    expect(find.text('Test in 3 minutes'), findsNothing);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('Play now'), findsOneWidget);
+    expect(find.text('First check'), findsNothing);
+    expect(find.text('Voice'), findsNothing);
+    expect(find.text('Check log'), findsNothing);
+  });
+
+  testWidgets('settings show the saved time and days', (tester) async {
+    status.addAll({
+      'firstCheck': '18:00',
+      'aloudUntil': '19:00',
+      'lastCheckAt': '22:30',
+      'days': [1, 3],
+    });
+    await open(tester);
+    expect(find.text('Mon, Wed at 6:00 PM'), findsOneWidget);
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+    expect(find.text('6:00 PM, India time'), findsOneWidget);
+    expect(
+      find.text(
+        'Reads aloud until 7:00 PM. After that, a notification. '
+        'Stops at 10:30 PM.',
+      ),
+      findsOneWidget,
+    );
+    final chips = tester.widgetList<FilterChip>(find.byType(FilterChip));
+    expect(chips.map((c) => c.selected), [
+      ...[true, false, true, false],
+      ...[false, false, false],
+    ]);
+  });
+
+  testWidgets('the last day cannot be switched off', (tester) async {
+    status['days'] = [1, 3];
+    await openSettings(tester);
+    await tap(tester, 'Mon');
+    await tap(tester, 'Wed');
+    expect(status['days'], [3]);
+    expect(calls.where((c) => c.method == 'saveSchedule'), hasLength(1));
+    await tap(tester, 'Tue');
+    expect(status['days'], [2, 3]);
+  });
+
+  testWidgets('a new time is saved, and a day that played is explained', (
+    tester,
+  ) async {
+    status.addAll({
+      'playedToday': true,
+      'morningOn': true,
+      'nextCheck': DateTime(2026, 12, 31, 7, 5).millisecondsSinceEpoch,
+    });
+    await openSettings(tester);
+    expect(find.textContaining('already played'), findsNothing);
+    await chooseTime(tester, '7', '05');
+    expect(status['firstCheck'], '07:05');
+    expect(status['days'], [1, 2, 3, 4, 5, 6, 7]);
+    expect(
+      find.text(
+        "Today's brief has already played. "
+        'The new time starts on Thu 31 Dec.',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a time that is refused says why and changes nothing', (
+    tester,
+  ) async {
+    status.addAll({'playedToday': true, 'nextCheck': 0});
+    await openSettings(tester);
+    await chooseTime(tester, '4', '00');
+    expect(find.text('Choose another time'), findsOneWidget);
+    expect(find.text('9:30 AM, India time'), findsOneWidget);
+    expect(find.textContaining('already played'), findsNothing);
+    // The error goes away without the rows below it starting over.
+    await chooseTime(tester, '7', '05');
+    expect(find.text('Choose another time'), findsNothing);
+    expect(find.textContaining('already played'), findsOneWidget);
+  });
+
+  testWidgets('test buttons schedule the right delay', (tester) async {
+    await openTesting(tester);
     await tap(tester, 'Test in 3 minutes');
     await tap(tester, 'Test in 30 minutes');
     final scheduled = calls.where((c) => c.method == 'scheduleAlarm').toList();
@@ -130,7 +260,7 @@ void main() {
   });
 
   testWidgets('background test sets an alarm 2 minutes ahead', (tester) async {
-    await open(tester);
+    await openTesting(tester);
     await tap(tester, 'Test in background');
     final call = calls.singleWhere(
       (c) => c.method == 'scheduleBackgroundBrief',
@@ -141,9 +271,7 @@ void main() {
   testWidgets('the morning brief can be switched on and off', (tester) async {
     await open(tester);
     await tap(tester, 'Morning brief');
-    final save = calls.singleWhere((c) => c.method == 'saveSchedule');
-    expect(save.arguments['firstCheck'], '09:30');
-    expect(save.arguments['days'], [1, 2, 3, 4, 5, 6, 7]);
+    expect(find.text('Every day at 9:30 AM'), findsOneWidget);
 
     status['morningOn'] = true;
     status['nextCheck'] = DateTime(2026, 12, 31, 9, 30).millisecondsSinceEpoch;
@@ -151,11 +279,16 @@ void main() {
     await open(tester);
     expect(find.text('Thu 31 Dec, 09:30:00'), findsOneWidget);
     await tap(tester, 'Morning brief');
-    expect(calls.map((c) => c.method), contains('cancelSchedule'));
+    expect(
+      calls.where((c) => c.method == 'setMorningOn').map((c) => c.arguments),
+      [true, false],
+    );
+    // The time and days stay as they are.
+    expect(calls.map((c) => c.method), isNot(contains('saveSchedule')));
   });
 
   testWidgets('the test schedule passes on what to pretend', (tester) async {
-    await open(tester);
+    await openTesting(tester);
     await tap(tester, 'Test schedule');
     await tap(tester, "Pretend the news isn't out for 2 checks");
     await tap(tester, 'Start in 2 minutes');
@@ -184,7 +317,7 @@ void main() {
         'test': false,
       },
     ];
-    await open(tester);
+    await openSettings(tester);
     await tap(tester, 'Check log');
     expect(find.text('Wed 30 Dec, 09:30:00'), findsOneWidget);
     expect(
@@ -194,7 +327,7 @@ void main() {
   });
 
   testWidgets('cancel cancels the alarm', (tester) async {
-    await open(tester);
+    await openTesting(tester);
     await tap(tester, 'Cancel');
     expect(calls.map((c) => c.method), contains('cancelAlarm'));
   });
@@ -203,7 +336,7 @@ void main() {
     tester,
   ) async {
     status['notificationsAllowed'] = false;
-    await open(tester);
+    await openTesting(tester);
     await tap(tester, 'Allow');
     expect(find.text('Not allowed'), findsOneWidget);
     expect(calls.map((c) => c.method), contains('requestNotifications'));
@@ -211,7 +344,7 @@ void main() {
 
   testWidgets('errors are shown', (tester) async {
     denyAlarm = true;
-    await open(tester);
+    await openTesting(tester);
     await tap(tester, 'Test in 3 minutes');
     expect(find.text('No exact alarms'), findsOneWidget);
   });
@@ -222,10 +355,11 @@ void main() {
       'lastLateMs': 1200,
       'lastResult': 'Finished',
     });
-    await open(tester);
+    await openTesting(tester);
     await tester.scrollUntilVisible(
       find.textContaining('08:00:01, 1.2 s late'),
       200,
+      scrollable: find.byType(Scrollable).hitTestable().first,
     );
   });
 }
