@@ -1,6 +1,6 @@
 # JARVIS
 
-A personal Android assistant that reads the morning news aloud at 9:30, even when the phone is locked and the app is closed.
+A personal Android assistant that reads the news aloud every morning, at 9:30 unless you choose another time, even when the phone is locked and the app is closed.
 
 Flutter builds the screens and the text. A small Kotlin layer handles everything that has to work while Flutter isn't running: alarms, speech and restarts. There is no backend and no account. Speech is generated on the phone.
 
@@ -21,9 +21,12 @@ Flutter builds the screens and the text. A small Kotlin layer handles everything
 ## What it does
 
 - **Morning brief.** Plays a chime, then reads the top three stories from each section of the day's [news digest](https://github.com/dhruvladani04/news-digest). It takes about 3 to 5 minutes.
-- **Keeps checking.** If the digest is late, JARVIS says so once and checks again every 15 minutes until 2:00 PM.
-- **Doesn't interrupt the day.** News that arrives after 10:30 shows a quiet "tap to play" notification instead of speaking.
-- **Lock screen controls.** Pause, Resume and Stop. Resuming starts the current sentence again.
+- **Keeps checking.** If the digest is late, JARVIS says so once and checks again every 15 minutes for four and a half hours, until 2:00 PM by default.
+- **Doesn't interrupt the day.** News that arrives more than an hour after the first check shows a quiet "tap to play" notification instead of speaking.
+- **Your time and days.** The first check can be any time from 5:00 AM to 6:00 PM, India time, on the weekdays you pick. The other limits move with it.
+- **Full-screen alarm.** On a locked phone, the scheduled brief turns the screen on and shows the time, the section being read, and big Pause and Stop buttons. The phone stays locked.
+- **Lock screen controls.** The notification has Pause, Resume and Stop too. Resuming starts the current sentence again.
+- **Phone setup.** Lists what the phone has to allow, marks what is done and opens the right settings page for the rest.
 - **Voice picker.** Lists the English voices on the phone that work offline, British ones first, with a sample of each.
 - **Play now.** Downloads and reads today's brief on demand.
 - **Check log.** Shows the last 14 days of checks: when each was due, how late it fired and what happened.
@@ -42,6 +45,7 @@ flowchart TD
     engine --> digest
     engine -->|"writes"| script[("script.json")]
     script -->|"4. reads"| service
+    service -->|"phone is locked"| screen["AlarmActivity<br/>full-screen alarm"]
     service --> speech["Chime and TextToSpeech<br/>on the alarm volume"]
 ```
 
@@ -50,10 +54,11 @@ flowchart TD
 3. `NewsChecker` reads just the `date` field of the digest to see whether today's edition is out.
 4. If it is, a Flutter engine without a screen runs the same Dart skill as **Play now**. It writes `script.json` and shuts down.
 5. The service reads that file and speaks it, one sentence at a time.
+6. If the phone is locked, the session notification also opens `AlarmActivity` over the lock screen. The activity only follows the service, so the brief plays the same without it.
 
 ### What each check does
 
-Times are India time (`Asia/Kolkata`), whatever the phone's time zone.
+Times are India time (`Asia/Kolkata`), whatever the phone's time zone. This is the default schedule. With another first check, every row moves along.
 
 | Check | News is out | Not out yet | No internet |
 | --- | --- | --- | --- |
@@ -61,7 +66,7 @@ Times are India time (`Asia/Kolkata`), whatever the phone's time zone.
 | 9:45 to 10:30 | Reads it aloud | Silent | Silent |
 | 10:45 to 2:00 PM | Notification only | Silent | Silent |
 
-JARVIS plays or announces the scheduled brief at most once a day, then moves on to the next morning. These rules live in [`BriefSchedule.kt`](android/app/src/main/kotlin/dev/dhruv/jarvis/BriefSchedule.kt), which has no Android code in it and is unit tested.
+JARVIS plays or announces the scheduled brief at most once a day, then moves on to the next chosen day. These rules live in [`BriefSchedule.kt`](android/app/src/main/kotlin/dev/dhruv/jarvis/BriefSchedule.kt), which has no Android code in it and is unit tested.
 
 ### Between Dart and Kotlin
 
@@ -106,17 +111,26 @@ Release builds are signed with the debug key for now. That is fine for installin
 
 ### Set up the phone
 
-1. Open JARVIS and allow notifications.
-2. Set its battery use to **Unrestricted** in Android's settings. Some manufacturers, OnePlus among them, stop background apps overnight without this.
-3. Open **Voice**, listen to a few and choose one. If there are no British voices, the screen explains how to download them.
-4. Turn on **Morning brief**.
-5. Try it with **Test schedule**: start it, lock the phone, and the first check fires in two minutes.
+**Phone setup** opens by itself the first time, and again from **Settings**. Each step shows **Done** or a button:
+
+| Step | Why |
+| --- | --- |
+| Notifications | Shows the brief with its Pause and Stop buttons |
+| Exact alarms | Starts the brief on time. Only Android 12 asks for this |
+| Full-screen alarm | Shows JARVIS on the locked phone. Only Android 14 and later ask for this |
+| Battery | Choose **Unrestricted** or **Don't optimize**, so the check runs overnight |
+| Voice | Listen to a few and choose one. If there are no British voices, the screen explains how to download them |
+| OnePlus | Two settings that Android can't report, so you tick them yourself. Only shown on OnePlus phones |
+
+You can skip any of it. The home screen keeps a warning while notifications, exact alarms or the battery setting are missing.
+
+Then turn on **Morning brief**. To try it, open **Settings > Testing > Test schedule**, start it and lock the phone. The first check fires in two minutes.
 
 ## Project structure
 
 ```text
 lib/
-  main.dart                  Home screen
+  main.dart                  Starts the app
   background.dart            Entry point for the engine without a screen
   core/
     skill.dart               Skill, Script and Segment
@@ -128,10 +142,19 @@ lib/
     digest.dart              Parses it
     news_script.dart         Turns stories into sentences worth hearing
     news_brief_skill.dart    Ties the three together
-  ui/                        Schedule, check log and voice picker
+  ui/
+    home_screen.dart         Play now, the morning switch and the warning
+    settings_screen.dart     Puts the sections below on one screen
+    schedule_section.dart    First check time and days
+    voice_picker.dart        Voices, with samples
+    check_log.dart           The last 14 days
+    testing_section.dart     Test schedule and test alarms
+    setup_screen.dart        What the phone has to allow
+    status_loader.dart       Loads the state from Kotlin for each screen
 
 android/app/src/main/kotlin/dev/dhruv/jarvis/
   JarvisSessionService.kt    Runs checks, speaks, shows the controls
+  AlarmActivity.kt           Full-screen alarm over the lock screen
   BriefSchedule.kt           When to check and what to do (no Android code)
   ScheduleStore.kt           Saved schedule and its next alarm
   AlarmScheduler.kt          Wraps AlarmManager
@@ -142,6 +165,9 @@ android/app/src/main/kotlin/dev/dhruv/jarvis/
   BriefScript.kt             Reads script.json
   CheckLog.kt                14-day history
   VoiceCatalog.kt            Lists voices and plays samples
+  VoiceStore.kt              The chosen voice
+  PhoneSetup.kt              Checks phone settings and opens their pages
+  SetupStore.kt              Setup seen, and the OnePlus ticks
   MainActivity.kt            Kotlin side of the channel
 ```
 
@@ -155,6 +181,10 @@ android/app/src/main/kotlin/dev/dhruv/jarvis/
 
 **One news parser.** Kotlin reads only the date. Running the Dart skill in a background engine is more work than parsing the digest again in Kotlin, but it means the scheduled brief and Play now can never drift apart.
 
+**Kotlin keeps the settings.** The time, days, voice and setup are saved once, on the Kotlin side, because the alarm needs them when Flutter isn't running. The screens read them through the channel and keep no copy.
+
+**A native alarm screen.** `AlarmActivity` is plain Android views, so it opens at once and needs no Flutter engine. JARVIS asks for it only when the phone is locked or its screen is off. While you're using the phone, you get a normal pop-up notification.
+
 **The alarm audio stream.** The brief follows the alarm volume, so a muted media volume doesn't silence it.
 
 **Restarts only set alarms.** From Android 15, an app may not start a `mediaPlayback` service at boot, so `BootReceiver` sets the next check and does nothing else.
@@ -166,6 +196,7 @@ android/app/src/main/kotlin/dev/dhruv/jarvis/
 | `USE_EXACT_ALARM` | Exact alarms on Android 13 and later |
 | `SCHEDULE_EXACT_ALARM` | The same on Android 12 and 12L |
 | `POST_NOTIFICATIONS` | Lock screen controls and "tap to play" |
+| `USE_FULL_SCREEN_INTENT` | The alarm on the locked phone |
 | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK` | Speaking with the app closed |
 | `WAKE_LOCK` | Keeps the processor awake while speaking |
 | `RECEIVE_BOOT_COMPLETED` | Sets the next check again after a restart |
@@ -181,6 +212,9 @@ android/app/src/main/kotlin/dev/dhruv/jarvis/
 | Yesterday's digest is still up | Treats it as not out yet, and never reads it as today's |
 | An old notification is tapped the next day | Says the brief is out of date and doesn't play it. The next day's checks also remove it |
 | Notifications are turned off | Notes in the check log that the brief was ready |
+| Full-screen alarms aren't allowed | Reads the brief with the normal notification |
+| A phone doesn't have one of the settings pages | Opens the app's own settings page |
+| You change the time after today's brief played | Says so, and starts the new time on the next chosen day |
 | The chosen voice was removed | Uses the default voice and says so in the notification |
 | The speech engine hangs | Stops after a time limit and shows a notification |
 | A call takes the audio | Pauses, then resumes after the call |
@@ -213,7 +247,7 @@ cd android
 
 The Gradle wrapper appears after the first Flutter build.
 
-Alarms, speech and restarts need a device or emulator. **Test schedule** on the home screen runs the real code on a fast clock: the first check after two minutes, then one every minute. It can pretend that the news is missing for two checks, or that it's already past 10:30. It has its own settings and alarms, so it never changes the real schedule.
+Alarms, speech, restarts and the full-screen alarm need a device or emulator. **Test schedule**, under **Settings > Testing**, runs the real code on a fast clock: the first check after two minutes, then one every minute. It can pretend that the news is missing for two checks, or that it's already past 10:30. It has its own settings and alarms, so it never changes the real schedule.
 
 ## Changing it
 
@@ -221,7 +255,7 @@ Alarms, speech and restarts need a device or emulator. **Test schedule** on the 
 | --- | --- |
 | The name in the greeting | `lib/skills/news/news_script.dart`, and the voice sample in `VoiceCatalog.kt` |
 | Stories per section | `storiesPerSection` in `lib/skills/news/news_script.dart` |
-| Time of the first check | `firstCheck` in `lib/ui/schedule_section.dart`, then turn the switch off and on |
+| Time and days of the checks | The Settings screen. The defaults and limits are in `BriefSchedule.kt` |
 | How often and how long to check | `DayChecks` in `BriefSchedule.kt` |
 | The news source | The addresses in both `digest_client.dart` and `NewsChecker.kt` |
 
@@ -271,7 +305,7 @@ Register it in `main()`. Play now and the schedule are still wired to the news b
 - [x] Alarm that speaks on a locked phone
 - [x] News brief with Play now
 - [x] Voice picker, background build and 9:30 schedule
-- [ ] Overnight test of the schedule on a real phone (so far it has only been tested on an emulator)
-- [ ] Settings screen, first-run setup and full-screen alarm
+- [x] Settings screen, phone setup and full-screen alarm
+- [ ] Phone tests: the overnight schedule, the setup and the full-screen alarm have only been tested on an emulator so far
 
 Ideas for later: voice commands, a calendar briefing and a market brief.
