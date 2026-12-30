@@ -46,3 +46,7 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Planning notes and prompts, kept on the laptop only
+/*build plan.md
+/claude-code-prompt-*.md
