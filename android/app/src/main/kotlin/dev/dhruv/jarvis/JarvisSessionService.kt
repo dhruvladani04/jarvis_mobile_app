@@ -1,5 +1,6 @@
 package dev.dhruv.jarvis
 
+import android.app.KeyguardManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -52,9 +53,9 @@ class JarvisSessionService : Service() {
         const val EXTRA_SCHEDULED_AT = "scheduledAt"
         private const val EXTRA_IS_TEST = "isTest"
 
-        private const val ACTION_PAUSE = "dev.dhruv.jarvis.PAUSE"
-        private const val ACTION_RESUME = "dev.dhruv.jarvis.RESUME"
-        private const val ACTION_STOP = "dev.dhruv.jarvis.STOP"
+        const val ACTION_PAUSE = "dev.dhruv.jarvis.PAUSE"
+        const val ACTION_RESUME = "dev.dhruv.jarvis.RESUME"
+        const val ACTION_STOP = "dev.dhruv.jarvis.STOP"
 
         private const val CHANNEL_ID = "session"
         private const val SESSION_NOTIFICATION = 1
@@ -62,6 +63,7 @@ class JarvisSessionService : Service() {
         private const val QUIET_CHANNEL_ID = "quiet"
         private const val CHECK_NOTIFICATION = 3
         private const val READY_NOTIFICATION = 4
+        private const val ALARM_NOTIFICATION = 5
 
         private const val WAKE_LOCK_LIMIT_MS = 10 * 60_000L
         private const val INIT_LIMIT_MS = 20_000L
@@ -69,9 +71,22 @@ class JarvisSessionService : Service() {
         private const val PAUSE_LIMIT_MS = 30 * 60_000L
         private const val LONG_PAUSE = "Stopped after a long pause"
 
-        /** For the screen. Only used on the main thread. */
+        // For the screens. Only used on the main thread.
         var state = State.IDLE
-            private set
+            private set(value) {
+                field = value
+                onChange?.invoke()
+            }
+
+        /** The part of the news being read, or null outside the brief. */
+        var section: String? = null
+            private set(value) {
+                field = value
+                onChange?.invoke()
+            }
+
+        /** Told when [state] or [section] changes. */
+        var onChange: (() -> Unit)? = null
 
         /** Reads the saved script aloud. Call it while the app is on screen. */
         fun playBrief(context: Context) {
@@ -99,6 +114,9 @@ class JarvisSessionService : Service() {
     }
 
     private var sentences: List<String> = emptyList()
+
+    /** The section of each sentence of the brief. */
+    private var sections: List<String> = emptyList()
     private var index = 0
     private var active = false
     private var isBrief = false
@@ -111,6 +129,9 @@ class JarvisSessionService : Service() {
 
     /** True while a check runs that you shouldn't notice. */
     private var quiet = false
+
+    /** True while a brief you didn't start yourself is read on a phone that was locked. */
+    private var showsAlarm = false
     private var background: BackgroundBrief? = null
     private var buildTime: String? = null
     private var paused = false
@@ -318,14 +339,21 @@ class JarvisSessionService : Service() {
         } catch (e: BriefScript.Unusable) {
             return fail(e.message)
         }
-        speak(lines)
+        sections = lines.map { it.section }
+        showsAlarm = (check != null || fromAlarm) && isLocked()
+        speak(lines.map { it.text })
     }
+
+    private fun isLocked() = getSystemService(KeyguardManager::class.java).isKeyguardLocked ||
+        !getSystemService(PowerManager::class.java).isInteractive
 
     private fun openSession(brief: Boolean, alarm: Boolean, quiet: Boolean = false) {
         wakeLock.acquire(WAKE_LOCK_LIMIT_MS)
         isBrief = brief
         fromAlarm = alarm
         this.quiet = quiet
+        showsAlarm = false
+        sections = emptyList()
         check = null
         announcedBy = null
         buildTime = null
@@ -346,7 +374,7 @@ class JarvisSessionService : Service() {
         sentences = lines
         if (sentences.isEmpty()) return fail("There was nothing to say.")
         state = State.SPEAKING
-        if (quiet) {
+        if (quiet || showsAlarm) {
             quiet = false
             showForeground() // Now with the notification that has the buttons.
         } else {
@@ -473,6 +501,7 @@ class JarvisSessionService : Service() {
     private fun releaseSession() {
         active = false
         state = State.IDLE
+        section = null
         generation++
         handler.removeCallbacksAndMessages(null)
         watchdog = null
@@ -582,6 +611,7 @@ class JarvisSessionService : Service() {
 
         armWatchdog(SENTENCE_LIMIT_MS, "The speech engine stopped responding.")
         Log.i(TAG, "Speaking sentence ${index + 1} of ${sentences.size}")
+        section = sections.getOrNull(index)
         val queued = engine.speak(
             sentences[index], TextToSpeech.QUEUE_FLUSH, null, "$generation:$index"
         )
@@ -693,18 +723,29 @@ class JarvisSessionService : Service() {
             )
         )
         if (!quiet) notifications.cancel(ERROR_NOTIFICATION)
-        // Two ids, so going from a silent check to speaking shows a new notification.
-        val id = if (quiet) CHECK_NOTIFICATION else SESSION_NOTIFICATION
         val notification = if (quiet) checkNotification() else sessionNotification()
         if (Build.VERSION.SDK_INT >= 29) {
-            startForeground(id, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
+            startForeground(
+                notificationId, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
+            )
         } else {
-            startForeground(id, notification)
+            startForeground(notificationId, notification)
         }
     }
 
+    /**
+     * Different ids, so going from a silent check to speaking shows a new notification. Android
+     * also opens the alarm screen for a new one only.
+     */
+    private val notificationId
+        get() = when {
+            quiet -> CHECK_NOTIFICATION
+            showsAlarm -> ALARM_NOTIFICATION
+            else -> SESSION_NOTIFICATION
+        }
+
     private fun updateNotification() {
-        if (!quiet) notifications.notify(SESSION_NOTIFICATION, sessionNotification())
+        if (!quiet) notifications.notify(notificationId, sessionNotification())
     }
 
     private fun checkNotification(): Notification =
@@ -731,6 +772,7 @@ class JarvisSessionService : Service() {
             .setOnlyAlertOnce(true)
             .apply { if (state != State.PREPARING) addAction(toggle) }
             .addAction(action("Stop", ACTION_STOP))
+            .apply { if (showsAlarm) setFullScreenIntent(alarmScreen(), true) }
             .apply {
                 if (Build.VERSION.SDK_INT >= 31) {
                     setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
@@ -738,6 +780,13 @@ class JarvisSessionService : Service() {
             }
             .build()
     }
+
+    /** Without the permission, Android shows a normal notification instead. */
+    private fun alarmScreen(): PendingIntent = PendingIntent.getActivity(
+        this, 0,
+        Intent(this, AlarmActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        PendingIntent.FLAG_IMMUTABLE
+    )
 
     private fun baseNotification(): Notification.Builder =
         Notification.Builder(this, CHANNEL_ID)

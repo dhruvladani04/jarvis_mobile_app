@@ -12,10 +12,12 @@ object BriefScript {
     /** Why the script can't be read aloud, in words for the notification. */
     class Unusable(override val message: String) : Exception(message)
 
+    class Line(val section: String, val text: String)
+
     private const val VERSION = 1
 
     /** Today's lines, in speaking order. */
-    fun load(filesDir: File): List<String> {
+    fun load(filesDir: File): List<Line> {
         val file = File(filesDir, "brief/script.json")
         if (!file.exists()) throw Unusable("There is no saved news brief. Tap Play now to get one.")
         try {
@@ -27,7 +29,10 @@ object BriefScript {
                 throw Unusable("This news brief is out of date, so it wasn't played.")
             }
             val utterances = json.getJSONArray("utterances")
-            return List(utterances.length()) { utterances.getJSONObject(it).getString("text") }
+            return List(utterances.length()) {
+                val utterance = utterances.getJSONObject(it)
+                Line(utterance.getString("section"), utterance.getString("text"))
+            }
         } catch (e: JSONException) {
             throw Unusable("The saved news brief is damaged.")
         } catch (e: IOException) {
