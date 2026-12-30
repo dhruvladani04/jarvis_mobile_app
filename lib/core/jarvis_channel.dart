@@ -7,6 +7,13 @@ class JarvisStatus {
   const JarvisStatus({
     required this.notificationsAllowed,
     required this.exactAlarmsAllowed,
+    required this.fullScreenAllowed,
+    required this.batteryAllowed,
+    required this.voiceChosen,
+    this.isOnePlus = false,
+    this.onePlusBattery = false,
+    this.onePlusRecents = false,
+    this.setupSeen = false,
     this.scheduledAt,
     this.lastFiredAt,
     this.lastLate,
@@ -33,6 +40,13 @@ class JarvisStatus {
     return JarvisStatus(
       notificationsAllowed: map['notificationsAllowed'] == true,
       exactAlarmsAllowed: map['exactAlarmsAllowed'] == true,
+      fullScreenAllowed: map['fullScreenAllowed'] == true,
+      batteryAllowed: map['batteryAllowed'] == true,
+      voiceChosen: map['voiceChosen'] == true,
+      isOnePlus: map['isOnePlus'] == true,
+      onePlusBattery: map['onePlusBattery'] == true,
+      onePlusRecents: map['onePlusRecents'] == true,
+      setupSeen: map['setupSeen'] == true,
       scheduledAt: time('scheduledAt'),
       lastFiredAt: time('lastFiredAt'),
       lastLate: switch (map['lastLateMs']) {
@@ -58,6 +72,17 @@ class JarvisStatus {
 
   final bool notificationsAllowed;
   final bool exactAlarmsAllowed;
+  final bool fullScreenAllowed;
+
+  /// Android's battery optimization doesn't hold JARVIS back.
+  final bool batteryAllowed;
+  final bool voiceChosen;
+  final bool isOnePlus;
+
+  /// Steps that only the user can check, so they tick them.
+  final bool onePlusBattery;
+  final bool onePlusRecents;
+  final bool setupSeen;
   final DateTime? scheduledAt;
   final DateTime? lastFiredAt;
   final Duration? lastLate;
@@ -189,6 +214,17 @@ class JarvisChannel {
 
   Future<void> requestNotifications() =>
       channel.invokeMethod('requestNotifications');
+
+  Future<void> openExactAlarms() => channel.invokeMethod('openExactAlarms');
+
+  Future<void> openFullScreen() => channel.invokeMethod('openFullScreen');
+
+  Future<void> openBattery() => channel.invokeMethod('openBattery');
+
+  /// Remembers [name], which is one of 'setupSeen', 'onePlusBattery' and
+  /// 'onePlusRecents'.
+  Future<void> tickSetup(String name, bool on) =>
+      channel.invokeMethod('tickSetup', {'name': name, 'on': on});
 
   /// The offline English voices, British ones first, and the name of the chosen
   /// one (null for the phone's default voice).

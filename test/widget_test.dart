@@ -54,6 +54,10 @@ void main() {
     status = {
       'notificationsAllowed': true,
       'exactAlarmsAllowed': true,
+      'fullScreenAllowed': true,
+      'batteryAllowed': true,
+      'voiceChosen': true,
+      'setupSeen': true,
       'firstCheck': '09:30',
       'aloudUntil': '10:30',
       'lastCheckAt': '14:00',
@@ -70,6 +74,13 @@ void main() {
       }
       if (call.method == 'getCheckLog') return log;
       if (call.method == 'playNow') status['session'] = 'speaking';
+      if (call.method == 'tickSetup') {
+        final args = call.arguments as Map;
+        status[args['name'] as String] = args['on'];
+      }
+      if (call.method == 'listVoices') {
+        return {'voices': <Object?>[], 'chosen': null};
+      }
       if (call.method == 'saveSchedule') {
         final args = call.arguments as Map;
         if (args['firstCheck'] == '04:00') {
@@ -127,6 +138,89 @@ void main() {
     await tester.tap(find.text('OK'));
     await tester.pumpAndSettle();
   }
+
+  testWidgets('the setup opens by itself, but only once', (tester) async {
+    status['setupSeen'] = false;
+    await open(tester);
+    expect(find.text('Phone setup'), findsOneWidget);
+    expect(find.text('Done'), findsNWidgets(5));
+    await tap(tester, 'Finish');
+    expect(find.text('Play now'), findsOneWidget);
+    expect(status['setupSeen'], true);
+
+    await tester.pumpWidget(const SizedBox());
+    await open(tester);
+    expect(find.text('Play now'), findsOneWidget);
+    expect(find.text('Phone setup'), findsNothing);
+  });
+
+  for (final (key, title, button, method) in [
+    ('notificationsAllowed', 'Notifications', 'Allow', 'requestNotifications'),
+    ('exactAlarmsAllowed', 'Exact alarms', 'Allow', 'openExactAlarms'),
+    ('fullScreenAllowed', 'Full-screen alarm', 'Allow', 'openFullScreen'),
+    ('batteryAllowed', 'Battery', 'Open', 'openBattery'),
+    ('voiceChosen', 'Voice', 'Choose', 'listVoices'),
+  ]) {
+    testWidgets('setup: $title has a button until it is done', (tester) async {
+      status.addAll({key: false, 'setupSeen': false});
+      await open(tester);
+      Finder inRow(String text) => find.descendant(
+        of: find.widgetWithText(ListTile, title),
+        matching: find.text(text),
+      );
+      expect(find.text('Done'), findsNWidgets(4));
+      expect(find.text('Skip for now'), findsOneWidget);
+      await tester.tap(inRow(button));
+      await tester.pumpAndSettle();
+      expect(calls.map((c) => c.method), contains(method));
+
+      // Coming back to the app checks again.
+      if (key == 'voiceChosen') await tester.pageBack();
+      status[key] = true;
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(inRow('Done'), findsOneWidget);
+      expect(find.text('Finish'), findsOneWidget);
+    });
+  }
+
+  testWidgets('a skipped setup leaves a warning for what the brief needs', (
+    tester,
+  ) async {
+    const warning = 'The morning brief may not play';
+    status.addAll({
+      'setupSeen': false,
+      'batteryAllowed': false,
+      'fullScreenAllowed': false,
+    });
+    await open(tester);
+    await tap(tester, 'Skip for now');
+    expect(find.text('Finish the phone setup: battery'), findsOneWidget);
+    await tap(tester, warning);
+    status['batteryAllowed'] = true;
+    await tap(tester, 'Skip for now');
+    // The full-screen alarm and the voice are only shown in the setup.
+    expect(find.text(warning), findsNothing);
+  });
+
+  testWidgets('OnePlus steps are ticked by hand, on a OnePlus only', (
+    tester,
+  ) async {
+    await openSettings(tester);
+    await tap(tester, 'Phone setup');
+    expect(find.text('OnePlus'), findsNothing);
+    status['isOnePlus'] = true;
+    await tap(tester, 'Finish');
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+    await tap(tester, 'Phone setup');
+    await tap(tester, 'Deep optimization or Adaptive battery is off');
+    expect(status['onePlusBattery'], true);
+    expect(find.text('Skip for now', skipOffstage: false), findsOneWidget);
+    await tap(tester, 'JARVIS is locked in Recents');
+    expect(find.text('Finish', skipOffstage: false), findsOneWidget);
+  });
 
   testWidgets('home only has the brief, and settings are behind the gear', (
     tester,

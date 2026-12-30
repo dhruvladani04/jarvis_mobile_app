@@ -15,6 +15,9 @@ mixin StatusLoader<T extends StatefulWidget> on State<T> {
   JarvisStatus? status;
   String? error;
 
+  /// Completes when the first status is there.
+  late final Future<void> firstLoad;
+
   SessionState get session => status?.session ?? SessionState.idle;
 
   @override
@@ -22,7 +25,7 @@ mixin StatusLoader<T extends StatefulWidget> on State<T> {
     super.initState();
     // Coming back from a permission dialog or the lock screen can change the status.
     _lifecycle = AppLifecycleListener(onResume: refresh);
-    refresh();
+    firstLoad = refresh();
   }
 
   @override
@@ -62,6 +65,17 @@ mixin StatusLoader<T extends StatefulWidget> on State<T> {
         .push(MaterialPageRoute<void>(builder: (_) => screen));
     if (mounted) await refresh();
   }
+
+  /// A list with the last error above it, so it can be seen from anywhere in
+  /// the list.
+  Widget listWithError(List<Widget> children) => Column(
+    children: [
+      if (error case final error?) ErrorRow(error) else const SizedBox(),
+      Expanded(
+        child: ListView(padding: const EdgeInsets.all(16), children: children),
+      ),
+    ],
+  );
 
   void _followSession() {
     if (session == SessionState.idle) {

@@ -5,9 +5,10 @@ import '../core/jarvis_channel.dart';
 
 /// Lets you listen to the phone's offline English voices and choose one.
 class VoicePicker extends StatefulWidget {
-  const VoicePicker({super.key, required this.jarvis});
+  const VoicePicker({super.key, required this.jarvis, this.startOpen = false});
 
   final JarvisChannel jarvis;
+  final bool startOpen;
 
   @override
   State<VoicePicker> createState() => _VoicePickerState();
@@ -15,7 +16,7 @@ class VoicePicker extends StatefulWidget {
 
 class _VoicePickerState extends State<VoicePicker> {
   late final AppLifecycleListener _lifecycle;
-  bool _open = false;
+  late bool _open = widget.startOpen;
   List<JarvisVoice>? _voices;
   String? _chosen;
   String? _trying;
@@ -30,6 +31,7 @@ class _VoicePickerState extends State<VoicePicker> {
         if (_open) _load();
       },
     );
+    if (_open) _load();
   }
 
   @override
@@ -70,6 +72,7 @@ class _VoicePickerState extends State<VoicePicker> {
   Widget build(BuildContext context) => ExpansionTile(
     title: const Text('Voice'),
     subtitle: const Text('Listen and choose how JARVIS sounds'),
+    initiallyExpanded: widget.startOpen,
     onExpansionChanged: (open) {
       _open = open;
       if (open) _load();

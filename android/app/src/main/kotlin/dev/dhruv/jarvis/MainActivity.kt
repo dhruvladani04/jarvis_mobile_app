@@ -1,10 +1,6 @@
 package dev.dhruv.jarvis
 
-import android.Manifest
-import android.app.NotificationManager
 import android.content.Intent
-import android.os.Build
-import android.provider.Settings
 import android.speech.tts.Voice
 import android.util.Log
 import io.flutter.embedding.android.FlutterActivity
@@ -18,6 +14,7 @@ import java.time.LocalTime
 class MainActivity : FlutterActivity() {
 
     private val voices by lazy { VoiceCatalog(this) }
+    private val setup by lazy { PhoneSetup(this) }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -110,7 +107,24 @@ class MainActivity : FlutterActivity() {
                     }
                     "getStatus" -> result.success(status())
                     "requestNotifications" -> {
-                        requestNotifications()
+                        setup.requestNotifications()
+                        result.success(null)
+                    }
+                    "openExactAlarms" -> {
+                        setup.openExactAlarms()
+                        result.success(null)
+                    }
+                    "openFullScreen" -> {
+                        setup.openFullScreen()
+                        result.success(null)
+                    }
+                    "openBattery" -> {
+                        setup.openBattery()
+                        result.success(null)
+                    }
+                    "tickSetup" -> {
+                        SetupStore(this)
+                            .tick(call.argument<String>("name")!!, call.argument<Boolean>("on")!!)
                         result.success(null)
                     }
                     else -> result.notImplemented()
@@ -162,10 +176,7 @@ class MainActivity : FlutterActivity() {
         val test = ScheduleStore.test(this)
         val now = Instant.now()
         val today = morning.schedule.checksOn(now.atZone(INDIA).toLocalDate())
-        return mapOf(
-            "notificationsAllowed" to
-                getSystemService(NotificationManager::class.java).areNotificationsEnabled(),
-            "exactAlarmsAllowed" to AlarmScheduler.canSchedule(this),
+        return setup.status() + mapOf(
             "scheduledAt" to record.scheduledAt,
             "lastFiredAt" to record.lastFiredAt,
             "lastLateMs" to record.lastLateMs,
@@ -187,21 +198,4 @@ class MainActivity : FlutterActivity() {
 
     /** Like 09:30. */
     private fun timeInIndia(time: Instant) = time.atZone(INDIA).toLocalTime().toString()
-
-    /** Shows the system dialog, or the settings page once Android stops showing the dialog. */
-    private fun requestNotifications() {
-        val record = AlarmRecord(this)
-        val permission = Manifest.permission.POST_NOTIFICATIONS
-        if (Build.VERSION.SDK_INT >= 33 &&
-            (!record.askedForNotifications || shouldShowRequestPermissionRationale(permission))
-        ) {
-            record.askedForNotifications = true
-            requestPermissions(arrayOf(permission), 1)
-        } else {
-            startActivity(
-                Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                    .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
-            )
-        }
-    }
 }

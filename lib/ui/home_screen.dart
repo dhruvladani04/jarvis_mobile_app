@@ -8,6 +8,7 @@ import '../core/skill_registry.dart';
 import '../skills/news/news_brief_skill.dart';
 import 'clock.dart';
 import 'settings_screen.dart';
+import 'setup_screen.dart';
 import 'status_loader.dart';
 
 /// Play now and the morning brief. Everything else is in Settings.
@@ -35,6 +36,20 @@ class _HomeScreenState extends State<HomeScreen> with StatusLoader {
 
   /// Why the last tap on Play now didn't start a brief.
   String? _briefProblem;
+
+  @override
+  void initState() {
+    super.initState();
+    _setupOnce();
+  }
+
+  /// The phone setup opens by itself the first time.
+  Future<void> _setupOnce() async {
+    await firstLoad;
+    if (!mounted || (status?.setupSeen ?? true)) return;
+    await open(SetupScreen(jarvis: jarvis));
+    await run(() => jarvis.tickSetup('setupSeen', true));
+  }
 
   Future<void> _playNow() async {
     if (_downloading || session != SessionState.idle) return;
@@ -100,10 +115,28 @@ class _HomeScreenState extends State<HomeScreen> with StatusLoader {
         ),
         ListTile(title: const Text('News brief'), subtitle: Text(_briefText)),
         if (status case final status?) ..._morningBrief(status),
+        if (status case final status?) ?_setupWarning(status),
         if (error case final error?) ErrorRow(error),
       ],
     ),
   );
+
+  /// Only for what the morning brief can't do without.
+  Widget? _setupWarning(JarvisStatus status) {
+    final missing = [
+      if (!status.notificationsAllowed) 'notifications',
+      if (!status.exactAlarmsAllowed) 'exact alarms',
+      if (!status.batteryAllowed) 'battery',
+    ];
+    if (missing.isEmpty) return null;
+    return ListTile(
+      leading: const Icon(Icons.warning_amber),
+      title: const Text('The morning brief may not play'),
+      subtitle: Text('Finish the phone setup: ${missing.join(', ')}'),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () => open(SetupScreen(jarvis: jarvis)),
+    );
+  }
 
   List<Widget> _morningBrief(JarvisStatus status) => [
     SwitchListTile(
