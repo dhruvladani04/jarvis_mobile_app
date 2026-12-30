@@ -162,6 +162,57 @@ void main() {
     );
   });
 
+  test('a background download tries both addresses again', () async {
+    final urls = <Uri>[];
+    final client = DigestClient(
+      client: MockClient((request) async {
+        urls.add(request.url);
+        if (urls.length <= 2) throw http.ClientException('No connection');
+        return ok();
+      }),
+      rounds: 3,
+      wait: Duration.zero,
+    );
+    expect(await client.fetch(), utf8.decode(bytes));
+    expect(urls, [
+      DigestClient.mainUrl,
+      DigestClient.backupUrl,
+      DigestClient.mainUrl,
+    ]);
+  });
+
+  test('a background download gives up after 3 rounds', () async {
+    var tries = 0;
+    final client = DigestClient(
+      client: MockClient((_) async {
+        tries++;
+        return http.Response('', 500);
+      }),
+      rounds: 3,
+      wait: Duration.zero,
+    );
+    await expectLater(client.fetch(), failsWith("Couldn't get the news"));
+    expect(tries, 6);
+  });
+
+  test('downloads that never answer stop at the time limit', () async {
+    final clock = Stopwatch()..start();
+    var tries = 0;
+    final client = DigestClient(
+      client: MockClient((_) {
+        tries++;
+        return Completer<http.Response>().future;
+      }),
+      timeout: const Duration(milliseconds: 200),
+      rounds: 3,
+      wait: const Duration(milliseconds: 100),
+      limit: const Duration(milliseconds: 600),
+    );
+    await expectLater(client.fetch(), failsWith("Couldn't get the news"));
+    expect(tries, 3); // Two full ones, then what was left of the time.
+    expect(clock.elapsed, lessThan(const Duration(seconds: 2)));
+  });
+
   test('an unreadable file gives a clear error', () {
     expect(
       prepare((_) async => http.Response('<html>', 200)),

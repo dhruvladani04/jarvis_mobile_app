@@ -33,6 +33,7 @@ Flutter builds the screens and the text. A small Kotlin layer handles everything
 ```mermaid
 flowchart TD
     alarm["Android alarm<br/>(setAlarmClock)"] --> receiver["AlarmReceiver"]
+    receiver -->|"sets the next alarm too"| alarm
     receiver --> service["JarvisSessionService<br/>foreground service"]
     service -->|"1. sets the next alarm"| alarm
     service -->|"2. is today's news up?"| checker["NewsChecker<br/>reads only the date"]
@@ -44,8 +45,8 @@ flowchart TD
     service --> speech["Chime and TextToSpeech<br/>on the alarm volume"]
 ```
 
-1. `AlarmReceiver` hands the alarm straight to the service.
-2. The service sets the next alarm before doing anything else, so a failure later on can't end the schedule.
+1. `AlarmReceiver` sets the next alarm, then starts the service.
+2. The service sets the next alarm again before doing anything else. Whichever part fails, the schedule goes on.
 3. `NewsChecker` reads just the `date` field of the digest to see whether today's edition is out.
 4. If it is, a Flutter engine without a screen runs the same Dart skill as **Play now**. It writes `script.json` and shuts down.
 5. The service reads that file and speaks it, one sentence at a time.
@@ -134,7 +135,7 @@ android/app/src/main/kotlin/dev/dhruv/jarvis/
   BriefSchedule.kt           When to check and what to do (no Android code)
   ScheduleStore.kt           Saved schedule and its next alarm
   AlarmScheduler.kt          Wraps AlarmManager
-  AlarmReceiver.kt           Starts the service when an alarm fires
+  AlarmReceiver.kt           Sets the next check and starts the service
   BootReceiver.kt            Sets the next check again after a restart
   NewsChecker.kt             Checks the digest's date
   BackgroundBrief.kt         Runs the Flutter engine without a screen
@@ -175,12 +176,17 @@ android/app/src/main/kotlin/dev/dhruv/jarvis/
 | Problem | What JARVIS does |
 | --- | --- |
 | Main digest address is down | Tries the backup address |
-| Connection is slow to wake up | A check tries three times, five seconds apart |
+| Connection is slow to wake up | Scheduled checks and downloads try three times, five seconds apart. Play now tries once, so you see the problem straight away |
+| Android refuses to start the service | Notes it in the check log. The next check is already set |
 | Yesterday's digest is still up | Treats it as not out yet, and never reads it as today's |
-| An old notification is tapped the next day | Says the brief is out of date and doesn't play it |
+| An old notification is tapped the next day | Says the brief is out of date and doesn't play it. The next day's checks also remove it |
+| Notifications are turned off | Notes in the check log that the brief was ready |
 | The chosen voice was removed | Uses the default voice and says so in the notification |
 | The speech engine hangs | Stops after a time limit and shows a notification |
-| A call or another app takes the audio | Pauses, then resumes when the audio is free if Android reports it |
+| A call takes the audio | Pauses, then resumes after the call |
+| Another app starts playing | Pauses. Resume it yourself, or it ends after 30 minutes |
+| A paused brief is forgotten | Ends it after 30 minutes. If the phone was asleep, the next check ends it |
+| A check or test alarm is due while JARVIS is busy | Skips it and says so in the log |
 | The phone restarts | Sets the next check again once the phone is unlocked |
 | The app is force-stopped | Android removes its alarms. Opening the app restores the next check |
 
@@ -197,12 +203,15 @@ flutter test       # Skills, script cleaning, storage and screens
 dart analyze
 ```
 
-The Kotlin schedule rules have their own tests. Gradle needs `JAVA_HOME` to point to JDK 17 or later, and the Gradle wrapper appears after the first Flutter build:
+The Kotlin schedule rules have their own tests. Gradle needs JDK 17 or later, and the one that comes with Android Studio works. If your `JAVA_HOME` points to an older version, change it for one terminal only. In PowerShell on Windows:
 
-```bash
+```powershell
+$env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
 cd android
-./gradlew :app:testDebugUnitTest
+.\gradlew testDebugUnitTest
 ```
+
+The Gradle wrapper appears after the first Flutter build.
 
 Alarms, speech and restarts need a device or emulator. **Test schedule** on the home screen runs the real code on a fast clock: the first check after two minutes, then one every minute. It can pretend that the news is missing for two checks, or that it's already past 10:30. It has its own settings and alarms, so it never changes the real schedule.
 

@@ -9,6 +9,9 @@ class DigestClient {
   DigestClient({
     http.Client? client,
     this.timeout = const Duration(seconds: 15),
+    this.rounds = 1,
+    this.wait = const Duration(seconds: 5),
+    this.limit = const Duration(seconds: 45),
   }) : _client = client ?? http.Client();
 
   static final mainUrl = Uri.parse(
@@ -21,14 +24,34 @@ class DigestClient {
   final http.Client _client;
   final Duration timeout;
 
-  /// Tries the main address, then the backup once.
+  /// How often to go through both addresses, with a [wait] in between.
+  final int rounds;
+  final Duration wait;
+
+  /// For everything together. Kotlin stops a background brief after 60 seconds.
+  final Duration limit;
+
+  /// Tries the main address, then the backup, in each round.
   Future<String> fetch() async {
-    for (final url in [mainUrl, backupUrl]) {
-      try {
-        final response = await _client.get(url).timeout(timeout);
-        if (response.statusCode == 200) return utf8.decode(response.bodyBytes);
-      } on Exception {
-        // No connection, too slow or unreadable: try the next address.
+    final clock = Stopwatch()..start();
+    for (var round = 1; round <= rounds; round++) {
+      if (round > 1) {
+        if (clock.elapsed + wait >= limit) break;
+        await Future<void>.delayed(wait);
+      }
+      for (final url in [mainUrl, backupUrl]) {
+        final left = limit - clock.elapsed;
+        if (left <= Duration.zero) break;
+        try {
+          final response = await _client
+              .get(url)
+              .timeout(left < timeout ? left : timeout);
+          if (response.statusCode == 200) {
+            return utf8.decode(response.bodyBytes);
+          }
+        } on Exception {
+          // No connection, too slow or unreadable: try the next address.
+        }
       }
     }
     throw const SkillException(

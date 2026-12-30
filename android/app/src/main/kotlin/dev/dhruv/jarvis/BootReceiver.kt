@@ -11,7 +11,11 @@ class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Intent.ACTION_BOOT_COMPLETED) return
         Log.i(TAG, "Phone restarted")
-        ScheduleStore.morning(context).setNextAlarm(Instant.now())
+        try {
+            ScheduleStore.morning(context).setNextAlarm(Instant.now())
+        } catch (e: SecurityException) {
+            Log.e(TAG, "The next check can't be set", e)
+        }
         ScheduleStore.test(context).turnOff()
     }
 }

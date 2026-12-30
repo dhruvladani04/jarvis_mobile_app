@@ -23,6 +23,7 @@ import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.util.Log
 import java.time.Instant
+import java.time.LocalDate
 import java.util.Locale
 
 const val TAG = "JARVIS"
@@ -65,6 +66,8 @@ class JarvisSessionService : Service() {
         private const val WAKE_LOCK_LIMIT_MS = 10 * 60_000L
         private const val INIT_LIMIT_MS = 20_000L
         private const val SENTENCE_LIMIT_MS = 60_000L
+        private const val PAUSE_LIMIT_MS = 30 * 60_000L
+        private const val LONG_PAUSE = "Stopped after a long pause"
 
         /** For the screen. Only used on the main thread. */
         var state = State.IDLE
@@ -112,6 +115,9 @@ class JarvisSessionService : Service() {
     private var buildTime: String? = null
     private var paused = false
     private var pausedByFocusLoss = false
+
+    /** When the pause has lasted too long, or null if it may go on. Counts time asleep too. */
+    private var pauseEndsAt: Long? = null
     private var chimeDone = false
     private var speechReady = false
     private var usingChosenVoice = false
@@ -144,7 +150,7 @@ class JarvisSessionService : Service() {
             !active -> stopSelf()
             action == ACTION_PAUSE -> pause(byFocusLoss = false)
             action == ACTION_RESUME -> resume()
-            action == ACTION_STOP -> finish("Stopped by you")
+            action == ACTION_STOP -> dismiss("Stopped by you")
         }
         return START_NOT_STICKY
     }
@@ -158,14 +164,19 @@ class JarvisSessionService : Service() {
     // --- Session ---
 
     private fun startAlarm(intent: Intent) {
-        val lines = intent.getStringArrayListExtra(EXTRA_SENTENCES)
-        openSession(brief = lines == null, alarm = true)
         val now = System.currentTimeMillis()
         val late = now - intent.getLongExtra(EXTRA_SCHEDULED_AT, now)
+        val busy = isBusy()
         AlarmRecord(this).apply {
             alarmFired(now, late)
-            lastResult = "Started, not finished"
+            lastResult = if (busy) "Skipped, JARVIS was busy" else "Started, not finished"
         }
+        if (busy) {
+            Log.i(TAG, "Alarm skipped, JARVIS is busy")
+            return
+        }
+        val lines = intent.getStringArrayListExtra(EXTRA_SENTENCES)
+        openSession(brief = lines == null, alarm = true)
         Log.i(TAG, "Session started, alarm was $late ms late")
         if (lines != null) return speak(lines)
         buildBrief { problem -> if (problem == null) speakBrief() else fail(problem) }
@@ -185,7 +196,9 @@ class JarvisSessionService : Service() {
         }
         val log = CheckLog(this)
         log.fired(planned, now, isTest)
-        if (active) {
+        // Any brief announced earlier is from another day, because its day gets no more checks.
+        if (!isTest) notifications.cancel(READY_NOTIFICATION)
+        if (isBusy()) {
             Log.i(TAG, "Check skipped, JARVIS is busy")
             return log.result(planned, isTest, "Skipped, JARVIS was busy")
         }
@@ -236,6 +249,9 @@ class JarvisSessionService : Service() {
     }
 
     private fun announceBrief(check: Check) {
+        val visible = notifications.areNotificationsEnabled() &&
+            notifications.getNotificationChannel(QUIET_CHANNEL_ID)?.importance !=
+            NotificationManager.IMPORTANCE_NONE
         notifications.notify(
             READY_NOTIFICATION,
             Notification.Builder(this, QUIET_CHANNEL_ID)
@@ -257,7 +273,9 @@ class JarvisSessionService : Service() {
                 .build()
         )
         check.schedule.markDone(check.planned)
-        finish("Showed the notification")
+        finish(
+            if (visible) "Showed the notification" else "Brief ready, but notifications are off"
+        )
     }
 
     /** Has Dart write a new script. Gives null when it's ready, or what went wrong. */
@@ -284,6 +302,11 @@ class JarvisSessionService : Service() {
         }
         Log.i(TAG, "Session started by ${if (announcedBy == null) "Play now" else "the notification"}")
         notifications.cancel(READY_NOTIFICATION)
+        // The saved script can be today's even if the notification is older.
+        val announcedOn = announcedBy?.planned?.atZone(INDIA)?.toLocalDate()
+        if (announcedOn != null && announcedOn != LocalDate.now(INDIA)) {
+            return fail("This news brief is out of date, so it wasn't played.")
+        }
         speakBrief()
     }
 
@@ -299,7 +322,6 @@ class JarvisSessionService : Service() {
     }
 
     private fun openSession(brief: Boolean, alarm: Boolean, quiet: Boolean = false) {
-        releaseSession() // In case an alarm fires while a session is still open.
         wakeLock.acquire(WAKE_LOCK_LIMIT_MS)
         isBrief = brief
         fromAlarm = alarm
@@ -310,6 +332,7 @@ class JarvisSessionService : Service() {
         index = 0
         paused = false
         pausedByFocusLoss = false
+        pauseEndsAt = null
         chimeDone = false
         speechReady = false
         usingChosenVoice = false
@@ -339,7 +362,10 @@ class JarvisSessionService : Service() {
         if (state == State.PREPARING) return // Nothing to pause yet.
         if (paused) {
             // A tap on Pause also cancels the automatic resume after an interruption.
-            if (!byFocusLoss) pausedByFocusLoss = false
+            if (!byFocusLoss) {
+                pausedByFocusLoss = false
+                limitPause()
+            }
             return
         }
         paused = true
@@ -354,7 +380,30 @@ class JarvisSessionService : Service() {
         if (!byFocusLoss) audio.abandonAudioFocusRequest(focusRequest)
         updateNotification()
         Log.i(TAG, "Paused at sentence ${index + 1}")
+        if (!byFocusLoss) limitPause()
         wakeLock.release()
+    }
+
+    /**
+     * A forgotten pause would keep every later check from running. The timer stands still while
+     * the phone sleeps, so [isBusy] looks at the time as well.
+     */
+    private fun limitPause() {
+        if (!paused || pauseEndsAt != null) return
+        pauseEndsAt = SystemClock.elapsedRealtime() + PAUSE_LIMIT_MS
+        handler.postDelayed(pauseTimer, PAUSE_LIMIT_MS)
+    }
+
+    private val pauseTimer = Runnable { dismiss(LONG_PAUSE) }
+
+    /** True while a session is open, after ending one that was paused for too long. */
+    private fun isBusy(): Boolean {
+        val endsAt = pauseEndsAt
+        if (active && endsAt != null && SystemClock.elapsedRealtime() >= endsAt) {
+            countAsPlayed()
+            endSession(LONG_PAUSE)
+        }
+        return active
     }
 
     private fun resume() {
@@ -363,13 +412,33 @@ class JarvisSessionService : Service() {
         paused = false
         state = State.SPEAKING
         pausedByFocusLoss = false
+        pauseEndsAt = null
+        handler.removeCallbacks(pauseTimer)
         requestFocus()
         updateNotification()
         Log.i(TAG, "Resumed from sentence ${index + 1}")
         if (speechReady) speakWhenReady() else armInitWatchdog()
     }
 
+    private fun dismiss(result: String) {
+        countAsPlayed()
+        finish(result)
+    }
+
+    /** You were there for the scheduled brief, even if its first sentence never started. */
+    private fun countAsPlayed() {
+        val check = check ?: return
+        if (isBrief && check.did == null) check.schedule.markDone(check.planned)
+    }
+
     private fun finish(result: String) {
+        endSession(result)
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        stopSelf()
+    }
+
+    /** Records how the session ended, but leaves the service running for the next one. */
+    private fun endSession(result: String) {
         Log.i(TAG, "Session ended: $result")
         AlarmRecord(this).apply {
             if (isBrief) lastBriefResult = result
@@ -385,8 +454,6 @@ class JarvisSessionService : Service() {
             )
         }
         releaseSession()
-        stopForeground(STOP_FOREGROUND_REMOVE)
-        stopSelf()
     }
 
     private fun fail(message: String) {
@@ -597,8 +664,12 @@ class JarvisSessionService : Service() {
         if (!active) return
         Log.i(TAG, "Audio focus change: $change")
         when (change) {
-            AudioManager.AUDIOFOCUS_LOSS,
             AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> pause(byFocusLoss = true)
+            AudioManager.AUDIOFOCUS_LOSS -> {
+                // Another app is playing now, and Android won't say when it stops.
+                pause(byFocusLoss = true)
+                limitPause()
+            }
             AudioManager.AUDIOFOCUS_GAIN -> if (pausedByFocusLoss) resume()
         }
     }

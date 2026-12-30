@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'core/jarvis_channel.dart';
 import 'core/script_store.dart';
 import 'core/skill.dart';
+import 'skills/news/digest_client.dart';
 import 'skills/news/news_brief_skill.dart';
 
 /// Started by Kotlin (BackgroundBrief.kt) while the app is closed. The
@@ -12,7 +13,11 @@ import 'skills/news/news_brief_skill.dart';
 @pragma('vm:entry-point')
 Future<void> buildBriefInBackground() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await reportBrief(NewsBriefSkill(), const ScriptStore());
+  await reportBrief(
+    // Nobody is there to try again, so this does.
+    NewsBriefSkill(client: DigestClient(rounds: 3)),
+    const ScriptStore(),
+  );
 }
 
 /// Saves today's brief, then tells Kotlin that it's ready or what went wrong.
