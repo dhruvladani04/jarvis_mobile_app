@@ -6,9 +6,12 @@ import android.content.Intent
 import android.os.Build
 import android.provider.Settings
 import android.speech.tts.Voice
+import android.util.Log
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import java.time.DayOfWeek
+import java.time.LocalTime
 
 /** Kotlin side of the "jarvis/core" channel. */
 class MainActivity : FlutterActivity() {
@@ -37,6 +40,27 @@ class MainActivity : FlutterActivity() {
                             schedule(delaySeconds, null, result)
                         }
                     }
+                    "saveSchedule" -> ifAllowed(result) {
+                        ScheduleStore.morning(this).saveMorning(
+                            LocalTime.parse(call.argument<String>("firstCheck")),
+                            call.argument<List<Int>>("days")!!.map(DayOfWeek::of).toSet()
+                        )
+                    }
+                    "cancelSchedule" -> {
+                        ScheduleStore.morning(this).turnOff()
+                        result.success(null)
+                    }
+                    "startTestSchedule" -> ifAllowed(result) {
+                        ScheduleStore.test(this).startTest(
+                            pretendMissing = call.argument<Int>("pretendMissing")!!,
+                            neverAloud = call.argument<Boolean>("neverAloud")!!
+                        )
+                    }
+                    "stopTestSchedule" -> {
+                        ScheduleStore.test(this).turnOff()
+                        result.success(null)
+                    }
+                    "getCheckLog" -> result.success(CheckLog(this).entries())
                     "cancelAlarm" -> {
                         AlarmScheduler.cancel(this)
                         result.success(null)
@@ -86,6 +110,15 @@ class MainActivity : FlutterActivity() {
             }
     }
 
+    override fun onResume() {
+        super.onResume()
+        try {
+            ScheduleStore.morning(this).restoreAlarm()
+        } catch (e: SecurityException) {
+            Log.w(TAG, "The next check can't be set: exact alarms are not allowed")
+        }
+    }
+
     override fun onDestroy() {
         voices.close()
         super.onDestroy()
@@ -93,8 +126,12 @@ class MainActivity : FlutterActivity() {
 
     private fun schedule(
         delaySeconds: Long, sentences: List<String>?, result: MethodChannel.Result
-    ) = try {
+    ) = ifAllowed(result) {
         AlarmScheduler.schedule(this, delaySeconds * 1000, sentences)
+    }
+
+    private fun ifAllowed(result: MethodChannel.Result, setAlarm: () -> Unit) = try {
+        setAlarm()
         result.success(null)
     } catch (e: SecurityException) {
         result.error("exact_alarm_denied", "Exact alarms are not allowed", null)
@@ -113,6 +150,8 @@ class MainActivity : FlutterActivity() {
 
     private fun status(): Map<String, Any?> {
         val record = AlarmRecord(this)
+        val morning = ScheduleStore.morning(this)
+        val test = ScheduleStore.test(this)
         return mapOf(
             "notificationsAllowed" to
                 getSystemService(NotificationManager::class.java).areNotificationsEnabled(),
@@ -123,6 +162,11 @@ class MainActivity : FlutterActivity() {
             "lastResult" to record.lastResult,
             "session" to JarvisSessionService.state.name.lowercase(),
             "lastBriefResult" to record.lastBriefResult,
+            "morningOn" to morning.isOn,
+            "nextCheck" to morning.nextCheck?.toEpochMilli(),
+            "lastCheckResult" to CheckLog(this).lastResult(),
+            "testOn" to test.isOn,
+            "nextTestCheck" to test.nextCheck?.toEpochMilli(),
         )
     }
 

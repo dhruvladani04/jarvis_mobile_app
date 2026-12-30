@@ -3,7 +3,6 @@ package dev.dhruv.jarvis
 import java.io.File
 import java.io.IOException
 import java.time.LocalDate
-import java.time.ZoneId
 import org.json.JSONException
 import org.json.JSONObject
 
@@ -24,8 +23,8 @@ object BriefScript {
             if (json.getInt("version") != VERSION) {
                 throw Unusable("The saved news brief is from a different version of JARVIS.")
             }
-            if (json.getString("date") != LocalDate.now(ZoneId.of("Asia/Kolkata")).toString()) {
-                throw Unusable("The saved news brief isn't today's, so it wasn't played.")
+            if (json.getString("date") != LocalDate.now(INDIA).toString()) {
+                throw Unusable("This news brief is out of date, so it wasn't played.")
             }
             val utterances = json.getJSONArray("utterances")
             return List(utterances.length()) { utterances.getJSONObject(it).getString("text") }

@@ -8,6 +8,7 @@ import 'package:jarvis/core/skill.dart';
 import 'package:jarvis/core/skill_registry.dart';
 import 'package:jarvis/main.dart';
 import 'package:jarvis/skills/news/news_brief_skill.dart';
+import 'package:material_ui/material_ui.dart';
 
 class FakeNews implements Skill {
   // Lazy, so it is created inside the test's fake clock.
@@ -43,6 +44,7 @@ void main() {
   late List<MethodCall> calls;
   late Map<String, Object?> status;
   late bool denyAlarm;
+  late List<Map<String, Object?>> log;
   late FakeNews news;
   late FakeStore store;
 
@@ -50,6 +52,7 @@ void main() {
     calls = [];
     status = {'notificationsAllowed': true, 'exactAlarmsAllowed': true};
     denyAlarm = false;
+    log = [];
     news = FakeNews();
     store = FakeStore();
     messenger.setMockMethodCallHandler(JarvisChannel.channel, (call) async {
@@ -57,12 +60,21 @@ void main() {
       if (call.method == 'scheduleAlarm' && denyAlarm) {
         throw PlatformException(code: 'denied', message: 'No exact alarms');
       }
+      if (call.method == 'getCheckLog') return log;
       if (call.method == 'playNow') status['session'] = 'speaking';
       return call.method == 'getStatus' ? status : null;
     });
   });
 
   Future<void> tap(WidgetTester tester, String label) async {
+    // The screen is longer than the test window.
+    await tester.scrollUntilVisible(
+      find.text(label),
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.ensureVisible(find.text(label));
+    await tester.pumpAndSettle();
     await tester.tap(find.text(label));
     await tester.pumpAndSettle();
   }
@@ -126,6 +138,61 @@ void main() {
     expect(call.arguments['delaySeconds'], 120);
   });
 
+  testWidgets('the morning brief can be switched on and off', (tester) async {
+    await open(tester);
+    await tap(tester, 'Morning brief');
+    final save = calls.singleWhere((c) => c.method == 'saveSchedule');
+    expect(save.arguments['firstCheck'], '09:30');
+    expect(save.arguments['days'], [1, 2, 3, 4, 5, 6, 7]);
+
+    status['morningOn'] = true;
+    status['nextCheck'] = DateTime(2026, 12, 31, 9, 30).millisecondsSinceEpoch;
+    await tester.pumpWidget(const SizedBox());
+    await open(tester);
+    expect(find.text('Thu 31 Dec, 09:30:00'), findsOneWidget);
+    await tap(tester, 'Morning brief');
+    expect(calls.map((c) => c.method), contains('cancelSchedule'));
+  });
+
+  testWidgets('the test schedule passes on what to pretend', (tester) async {
+    await open(tester);
+    await tap(tester, 'Test schedule');
+    await tap(tester, "Pretend the news isn't out for 2 checks");
+    await tap(tester, 'Start in 2 minutes');
+    await tap(tester, "Pretend it's after 10:30");
+    await tap(tester, 'Start in 2 minutes');
+    expect(
+      calls
+          .where((c) => c.method == 'startTestSchedule')
+          .map((c) => c.arguments),
+      [
+        {'pretendMissing': 2, 'neverAloud': false},
+        {'pretendMissing': 2, 'neverAloud': true},
+      ],
+    );
+    expect(calls.map((c) => c.method), isNot(contains('saveSchedule')));
+  });
+
+  testWidgets('the check log shows times and results', (tester) async {
+    final planned = DateTime(2026, 12, 30, 9, 30);
+    log = [
+      {
+        'planned': planned.millisecondsSinceEpoch,
+        'fired': planned.millisecondsSinceEpoch + 400,
+        'played': planned.millisecondsSinceEpoch + 6000,
+        'result': 'Read aloud',
+        'test': false,
+      },
+    ];
+    await open(tester);
+    await tap(tester, 'Check log');
+    expect(find.text('Wed 30 Dec, 09:30:00'), findsOneWidget);
+    expect(
+      find.text('Read aloud\nFired 0.4 s late, played at 09:30:06'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('cancel cancels the alarm', (tester) async {
     await open(tester);
     await tap(tester, 'Cancel');
@@ -137,8 +204,8 @@ void main() {
   ) async {
     status['notificationsAllowed'] = false;
     await open(tester);
-    expect(find.text('Not allowed'), findsOneWidget);
     await tap(tester, 'Allow');
+    expect(find.text('Not allowed'), findsOneWidget);
     expect(calls.map((c) => c.method), contains('requestNotifications'));
   });
 

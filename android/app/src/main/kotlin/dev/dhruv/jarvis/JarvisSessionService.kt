@@ -22,6 +22,7 @@ import android.os.SystemClock
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.util.Log
+import java.time.Instant
 import java.util.Locale
 
 const val TAG = "JARVIS"
@@ -34,7 +35,8 @@ fun alarmAudio(contentType: Int): AudioAttributes = AudioAttributes.Builder()
 
 /**
  * Plays a chime, then speaks a list of sentences on the alarm volume, with Pause and Stop
- * on the lock screen. The sentences come with the alarm, or from the saved script.
+ * on the lock screen. The sentences come with the alarm, or from the saved script. It also
+ * carries out the checks of a schedule, which stay silent unless there is something to say.
  *
  * Everything runs on the main thread; speech callbacks are posted there first.
  */
@@ -42,9 +44,12 @@ class JarvisSessionService : Service() {
 
     companion object {
         const val ACTION_START = "dev.dhruv.jarvis.START"
+        const val ACTION_CHECK = "dev.dhruv.jarvis.CHECK"
+        const val ACTION_TEST_CHECK = "dev.dhruv.jarvis.TEST_CHECK"
         private const val ACTION_PLAY_BRIEF = "dev.dhruv.jarvis.PLAY_BRIEF"
         const val EXTRA_SENTENCES = "sentences"
         const val EXTRA_SCHEDULED_AT = "scheduledAt"
+        private const val EXTRA_IS_TEST = "isTest"
 
         private const val ACTION_PAUSE = "dev.dhruv.jarvis.PAUSE"
         private const val ACTION_RESUME = "dev.dhruv.jarvis.RESUME"
@@ -53,6 +58,9 @@ class JarvisSessionService : Service() {
         private const val CHANNEL_ID = "session"
         private const val SESSION_NOTIFICATION = 1
         private const val ERROR_NOTIFICATION = 2
+        private const val QUIET_CHANNEL_ID = "quiet"
+        private const val CHECK_NOTIFICATION = 3
+        private const val READY_NOTIFICATION = 4
 
         private const val WAKE_LOCK_LIMIT_MS = 10 * 60_000L
         private const val INIT_LIMIT_MS = 20_000L
@@ -73,6 +81,11 @@ class JarvisSessionService : Service() {
 
     enum class State { IDLE, PREPARING, SPEAKING, PAUSED }
 
+    /** The check that started this session, and what JARVIS has done about it so far. */
+    private class Check(val schedule: ScheduleStore, val planned: Instant) {
+        var did: String? = null
+    }
+
     private val handler = Handler(Looper.getMainLooper())
     private val notifications by lazy { getSystemService(NotificationManager::class.java) }
     private val audio by lazy { getSystemService(AudioManager::class.java) }
@@ -87,6 +100,14 @@ class JarvisSessionService : Service() {
     private var active = false
     private var isBrief = false
     private var fromAlarm = false
+    private var check: Check? = null
+
+    /** The check whose notification you tapped to start this brief. */
+    private var announcedBy: Check? = null
+    private var newsChecker: NewsChecker? = null
+
+    /** True while a check runs that you shouldn't notice. */
+    private var quiet = false
     private var background: BackgroundBrief? = null
     private var buildTime: String? = null
     private var paused = false
@@ -117,7 +138,9 @@ class JarvisSessionService : Service() {
         Log.i(TAG, "Service action: ${action?.substringAfterLast('.')}")
         when {
             action == ACTION_START -> startAlarm(intent)
-            action == ACTION_PLAY_BRIEF -> if (!active) startBrief()
+            action == ACTION_CHECK -> startCheck(intent, isTest = false)
+            action == ACTION_TEST_CHECK -> startCheck(intent, isTest = true)
+            action == ACTION_PLAY_BRIEF -> if (!active) startBrief(intent)
             !active -> stopSelf()
             action == ACTION_PAUSE -> pause(byFocusLoss = false)
             action == ACTION_RESUME -> resume()
@@ -144,11 +167,101 @@ class JarvisSessionService : Service() {
             lastResult = "Started, not finished"
         }
         Log.i(TAG, "Session started, alarm was $late ms late")
-        if (lines == null) buildBrief() else speak(lines)
+        if (lines != null) return speak(lines)
+        buildBrief { problem -> if (problem == null) speakBrief() else fail(problem) }
     }
 
-    /** Has Dart write a new script, then reads it. */
-    private fun buildBrief() {
+    private fun startCheck(intent: Intent, isTest: Boolean) {
+        val now = Instant.now()
+        val planned = Instant.ofEpochMilli(
+            intent.getLongExtra(EXTRA_SCHEDULED_AT, now.toEpochMilli())
+        )
+        val schedule = ScheduleStore.of(this, isTest)
+        // First of all, so that nothing that goes wrong below can end the schedule.
+        try {
+            schedule.setNextAlarm(maxOf(now, planned))
+        } catch (e: SecurityException) {
+            Log.e(TAG, "The next check can't be set", e)
+        }
+        val log = CheckLog(this)
+        log.fired(planned, now, isTest)
+        if (active) {
+            Log.i(TAG, "Check skipped, JARVIS is busy")
+            return log.result(planned, isTest, "Skipped, JARVIS was busy")
+        }
+        openSession(brief = false, alarm = false, quiet = true)
+        val thisCheck = Check(schedule, planned)
+        check = thisCheck
+        state = State.PREPARING
+        Log.i(TAG, "Check planned for ${planned.atZone(INDIA).toLocalTime()}")
+        when {
+            schedule.isDone(planned) -> finish("Already played today")
+            schedule.checksFor(planned).isOver(now) -> finish("The alarm came too late")
+            else -> newsChecker = NewsChecker { news ->
+                newsChecker = null
+                onNews(thisCheck, schedule.pretend(news))
+            }.also { it.start() }
+        }
+    }
+
+    private fun onNews(check: Check, news: News) {
+        val checks = check.schedule.checksFor(check.planned)
+        val action = checks.decide(check.planned, news)
+        Log.i(TAG, "News: $news, so: $action")
+        when (action) {
+            CheckAction.READ_ALOUD -> buildBrief { problem ->
+                if (problem == null) speakBrief() else onBuildFailed(check, checks, problem)
+            }
+            CheckAction.NOTIFY -> buildBrief { problem ->
+                if (problem == null) announceBrief(check) else onBuildFailed(check, checks, problem)
+            }
+            CheckAction.SAY_NOT_YET -> {
+                check.did = "Said the news isn't out yet"
+                speak(listOf("Today's news isn't out yet. I'll keep checking."))
+            }
+            CheckAction.SAY_UNREACHABLE -> sayUnreachable(check)
+            CheckAction.STAY_SILENT ->
+                finish(if (news == News.NOT_YET) "Not out yet" else "No internet")
+        }
+    }
+
+    /** Treated like no internet: said at the first check only, and the next check tries again. */
+    private fun onBuildFailed(check: Check, checks: DayChecks, problem: String) {
+        if (check.planned == checks.first) sayUnreachable(check) else finish("Failed: $problem")
+    }
+
+    private fun sayUnreachable(check: Check) {
+        check.did = "Said the news couldn't be checked"
+        speak(listOf("I couldn't check the news. I'll keep trying."))
+    }
+
+    private fun announceBrief(check: Check) {
+        notifications.notify(
+            READY_NOTIFICATION,
+            Notification.Builder(this, QUIET_CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_stat_jarvis)
+                .setVisibility(Notification.VISIBILITY_PUBLIC)
+                .setContentTitle("JARVIS")
+                .setContentText("Today's news brief is ready, tap to play")
+                .setAutoCancel(true)
+                .setContentIntent(
+                    PendingIntent.getForegroundService(
+                        this, 0,
+                        Intent(this, JarvisSessionService::class.java)
+                            .setAction(ACTION_PLAY_BRIEF)
+                            .putExtra(EXTRA_SCHEDULED_AT, check.planned.toEpochMilli())
+                            .putExtra(EXTRA_IS_TEST, check.schedule.isTest),
+                        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+                    )
+                )
+                .build()
+        )
+        check.schedule.markDone(check.planned)
+        finish("Showed the notification")
+    }
+
+    /** Has Dart write a new script. Gives null when it's ready, or what went wrong. */
+    private fun buildBrief(done: (String?) -> Unit) {
         state = State.PREPARING
         updateNotification()
         val startedAt = SystemClock.elapsedRealtime()
@@ -157,17 +270,25 @@ class JarvisSessionService : Service() {
             val seconds = "%.1f s".format(Locale.US, (SystemClock.elapsedRealtime() - startedAt) / 1000.0)
             Log.i(TAG, "Background build took $seconds: ${problem ?: "ready"}")
             buildTime = seconds
-            if (problem == null) speakBrief() else fail(problem)
+            done(problem)
         }.also { it.start() }
     }
 
-    private fun startBrief() {
+    private fun startBrief(intent: Intent) {
         openSession(brief = true, alarm = false)
-        Log.i(TAG, "Session started by Play now")
+        if (intent.hasExtra(EXTRA_SCHEDULED_AT)) {
+            announcedBy = Check(
+                ScheduleStore.of(this, intent.getBooleanExtra(EXTRA_IS_TEST, false)),
+                Instant.ofEpochMilli(intent.getLongExtra(EXTRA_SCHEDULED_AT, 0))
+            )
+        }
+        Log.i(TAG, "Session started by ${if (announcedBy == null) "Play now" else "the notification"}")
+        notifications.cancel(READY_NOTIFICATION)
         speakBrief()
     }
 
     private fun speakBrief() {
+        isBrief = true
         AlarmRecord(this).lastBriefResult = "Started, not finished"
         val lines = try {
             BriefScript.load(filesDir)
@@ -177,11 +298,14 @@ class JarvisSessionService : Service() {
         speak(lines)
     }
 
-    private fun openSession(brief: Boolean, alarm: Boolean) {
+    private fun openSession(brief: Boolean, alarm: Boolean, quiet: Boolean = false) {
         releaseSession() // In case an alarm fires while a session is still open.
         wakeLock.acquire(WAKE_LOCK_LIMIT_MS)
         isBrief = brief
         fromAlarm = alarm
+        this.quiet = quiet
+        check = null
+        announcedBy = null
         buildTime = null
         index = 0
         paused = false
@@ -199,7 +323,12 @@ class JarvisSessionService : Service() {
         sentences = lines
         if (sentences.isEmpty()) return fail("There was nothing to say.")
         state = State.SPEAKING
-        updateNotification()
+        if (quiet) {
+            quiet = false
+            showForeground() // Now with the notification that has the buttons.
+        } else {
+            updateNotification()
+        }
         wakeLock.acquire(WAKE_LOCK_LIMIT_MS) // Starts the limit again after a slow download.
         requestFocus()
         startSpeechEngine()
@@ -246,6 +375,15 @@ class JarvisSessionService : Service() {
             if (isBrief) lastBriefResult = result
             if (fromAlarm) lastResult = result + buildTime?.let { " (background work took $it)" }.orEmpty()
         }
+        check?.let {
+            // Without a "did", the result itself says what happened.
+            val did = it.did ?: result
+            val detail = result.takeIf { r -> r != did && r != "Finished" }?.let { r -> ": $r" }
+            val build = buildTime?.let { time -> " (script took $time)" }
+            CheckLog(this).result(
+                it.planned, it.schedule.isTest, did + detail.orEmpty() + build.orEmpty()
+            )
+        }
         releaseSession()
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
@@ -271,6 +409,8 @@ class JarvisSessionService : Service() {
         generation++
         handler.removeCallbacksAndMessages(null)
         watchdog = null
+        newsChecker?.cancel()
+        newsChecker = null
         background?.cancel()
         background = null
         stopChime()
@@ -381,8 +521,21 @@ class JarvisSessionService : Service() {
         if (queued != TextToSpeech.SUCCESS) fail("The speech engine refused to speak.")
     }
 
+    /** From here on the morning brief counts as played, even if you stop it. */
+    private fun onSpeechStarted() {
+        announcedBy?.let {
+            CheckLog(this).played(it.planned, it.schedule.isTest, Instant.now())
+            announcedBy = null
+        }
+        val check = check ?: return
+        if (!isBrief || check.did != null) return
+        check.did = "Read aloud"
+        check.schedule.markDone(check.planned)
+        CheckLog(this).played(check.planned, check.schedule.isTest, Instant.now())
+    }
+
     private val speechListener = object : UtteranceProgressListener() {
-        override fun onStart(utteranceId: String) {}
+        override fun onStart(utteranceId: String) = ifCurrent(utteranceId) { onSpeechStarted() }
 
         override fun onDone(utteranceId: String) = ifCurrent(utteranceId) {
             disarmWatchdog()
@@ -463,19 +616,32 @@ class JarvisSessionService : Service() {
                 lockscreenVisibility = Notification.VISIBILITY_PUBLIC
             }
         )
-        notifications.cancel(ERROR_NOTIFICATION)
-        if (Build.VERSION.SDK_INT >= 29) {
-            startForeground(
-                SESSION_NOTIFICATION, sessionNotification(),
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
+        notifications.createNotificationChannel(
+            NotificationChannel(
+                QUIET_CHANNEL_ID, "Checks and tap to play", NotificationManager.IMPORTANCE_LOW
             )
+        )
+        if (!quiet) notifications.cancel(ERROR_NOTIFICATION)
+        // Two ids, so going from a silent check to speaking shows a new notification.
+        val id = if (quiet) CHECK_NOTIFICATION else SESSION_NOTIFICATION
+        val notification = if (quiet) checkNotification() else sessionNotification()
+        if (Build.VERSION.SDK_INT >= 29) {
+            startForeground(id, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
         } else {
-            startForeground(SESSION_NOTIFICATION, sessionNotification())
+            startForeground(id, notification)
         }
     }
 
-    private fun updateNotification() =
-        notifications.notify(SESSION_NOTIFICATION, sessionNotification())
+    private fun updateNotification() {
+        if (!quiet) notifications.notify(SESSION_NOTIFICATION, sessionNotification())
+    }
+
+    private fun checkNotification(): Notification =
+        Notification.Builder(this, QUIET_CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_stat_jarvis)
+            .setContentTitle("JARVIS")
+            .setContentText("Checking for today's news")
+            .build()
 
     private fun sessionNotification(): Notification {
         val text = when {

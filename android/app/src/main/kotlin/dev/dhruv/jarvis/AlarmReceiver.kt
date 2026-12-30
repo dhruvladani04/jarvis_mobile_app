@@ -9,10 +9,10 @@ import android.util.Log
 class AlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         Log.i(TAG, "Alarm received")
+        // Checks bring their own action. The test alarm has none.
+        val action = intent.action ?: JarvisSessionService.ACTION_START
         context.startForegroundService(
-            Intent(context, JarvisSessionService::class.java)
-                .setAction(JarvisSessionService.ACTION_START)
-                .putExtras(intent)
+            Intent(context, JarvisSessionService::class.java).setAction(action).putExtras(intent)
         )
     }
 }

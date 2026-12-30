@@ -13,6 +13,11 @@ class JarvisStatus {
     this.lastResult,
     this.session = SessionState.idle,
     this.lastBriefResult,
+    this.morningOn = false,
+    this.nextCheck,
+    this.lastCheckResult,
+    this.testOn = false,
+    this.nextTestCheck,
   });
 
   factory JarvisStatus.fromMap(Map<String, Object?> map) {
@@ -33,6 +38,11 @@ class JarvisStatus {
       session:
           SessionState.values.asNameMap()[map['session']] ?? SessionState.idle,
       lastBriefResult: map['lastBriefResult'] as String?,
+      morningOn: map['morningOn'] == true,
+      nextCheck: time('nextCheck'),
+      lastCheckResult: map['lastCheckResult'] as String?,
+      testOn: map['testOn'] == true,
+      nextTestCheck: time('nextTestCheck'),
     );
   }
 
@@ -44,6 +54,42 @@ class JarvisStatus {
   final String? lastResult;
   final SessionState session;
   final String? lastBriefResult;
+  final bool morningOn;
+  final DateTime? nextCheck;
+  final String? lastCheckResult;
+  final bool testOn;
+  final DateTime? nextTestCheck;
+}
+
+/// One check of the morning schedule or the test schedule.
+class CheckEntry {
+  const CheckEntry({
+    required this.planned,
+    required this.fired,
+    required this.result,
+    required this.isTest,
+    this.played,
+  });
+
+  factory CheckEntry.fromMap(Map<Object?, Object?> map) {
+    DateTime time(Object? ms) =>
+        DateTime.fromMillisecondsSinceEpoch(ms! as int);
+    return CheckEntry(
+      planned: time(map['planned']),
+      fired: time(map['fired']),
+      result: map['result']! as String,
+      isTest: map['test']! as bool,
+      played: map['played'] == null ? null : time(map['played']),
+    );
+  }
+
+  final DateTime planned;
+  final DateTime fired;
+  final String result;
+  final bool isTest;
+
+  /// When the brief started playing, if it did.
+  final DateTime? played;
 }
 
 /// An English voice that works offline.
@@ -82,6 +128,31 @@ class JarvisChannel {
   /// The app's private folder, as Kotlin sees it.
   Future<String> getFilesDir() async =>
       (await channel.invokeMethod<String>('getFilesDir'))!;
+
+  /// Turns the morning brief on. [firstCheck] is India time, like '09:30', and
+  /// [days] are weekdays from 1 (Monday) to 7.
+  Future<void> saveSchedule(String firstCheck, List<int> days) => channel
+      .invokeMethod('saveSchedule', {'firstCheck': firstCheck, 'days': days});
+
+  Future<void> cancelSchedule() => channel.invokeMethod('cancelSchedule');
+
+  /// Starts a separate, fast schedule: first check in 2 minutes, then every
+  /// minute.
+  Future<void> startTestSchedule({
+    required int pretendMissing,
+    required bool neverAloud,
+  }) => channel.invokeMethod('startTestSchedule', {
+    'pretendMissing': pretendMissing,
+    'neverAloud': neverAloud,
+  });
+
+  Future<void> stopTestSchedule() => channel.invokeMethod('stopTestSchedule');
+
+  /// The checks of the last 14 days, newest first.
+  Future<List<CheckEntry>> getCheckLog() async => [
+    for (final entry in (await channel.invokeListMethod<Map>('getCheckLog'))!)
+      CheckEntry.fromMap(entry),
+  ];
 
   /// Tells the waiting service that the background brief is saved.
   Future<void> briefReady() => channel.invokeMethod('briefReady');

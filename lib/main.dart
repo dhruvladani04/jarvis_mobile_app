@@ -8,6 +8,8 @@ import 'core/jarvis_channel.dart';
 import 'core/script_store.dart';
 import 'core/skill_registry.dart';
 import 'skills/news/news_brief_skill.dart';
+import 'ui/clock.dart';
+import 'ui/schedule_section.dart';
 import 'ui/voice_picker.dart';
 
 const testSentences = [
@@ -178,6 +180,8 @@ class _HomeScreenState extends State<HomeScreen> {
             label: const Text('Play now'),
           ),
           ListTile(title: const Text('News brief'), subtitle: Text(_briefText)),
+          if (status != null)
+            ScheduleSection(jarvis: widget.jarvis, status: status, run: _run),
           VoicePicker(jarvis: widget.jarvis),
           const Divider(),
           FilledButton.tonal(
@@ -247,18 +251,15 @@ class _HomeScreenState extends State<HomeScreen> {
     if (at == null) return 'Not set';
     final overdue = DateTime.now().difference(at) > const Duration(minutes: 1);
     return overdue
-        ? 'Was set for ${_clock(at)} but has not fired'
-        : 'Set for ${_clock(at)}';
+        ? 'Was set for ${clock(at)} but has not fired'
+        : 'Set for ${clock(at)}';
   }
 
   static String _lastText(JarvisStatus status) {
     final firedAt = status.lastFiredAt;
     if (firedAt == null) return 'None yet';
     final late = (status.lastLate ?? Duration.zero).inMilliseconds / 1000;
-    return 'Fired at ${_clock(firedAt)}, ${late.toStringAsFixed(1)} s late\n'
+    return 'Fired at ${clock(firedAt)}, ${late.toStringAsFixed(1)} s late\n'
         '${status.lastResult ?? ''}';
   }
-
-  static String _clock(DateTime t) =>
-      [t.hour, t.minute, t.second].map((n) => '$n'.padLeft(2, '0')).join(':');
 }
