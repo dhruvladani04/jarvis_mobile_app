@@ -102,6 +102,121 @@ void main() {
     expect(clean('Look https://a.com/b now'), 'Look now');
   });
 
+  test('only one story about a topic is read, and the next one moves up', () {
+    Story story(String title, [String topic = '']) =>
+        Story(title: title, topic: topic);
+    List<String> titles(List<Story> top) =>
+        pickStories(Sector(name: '', count: 0, top: top))
+            .map((s) => s.title)
+            .toList();
+
+    expect(
+      titles([
+        ...[story('a', 'fed'), story('b', 'fed'), story('c'), story('d')],
+        ...[story('e', 'oil'), story('f', 'oil'), story('g')],
+      ]),
+      ['a', 'c', 'd'],
+    );
+    // The section runs out.
+    expect(titles([story('a', 'fed'), story('b', 'fed'), story('c')]), [
+      'a',
+      'c',
+    ]);
+  });
+
+  test('wire codes at the start are removed, and nothing else', () {
+    const cases = {
+      'GLOBAL-MARKETS/ (UPDATE 5, PIX):GLOBAL MARKETS-World shares stay down':
+          'World shares stay down',
+      'USA-FED/MINUTES (WRAPUP 2):WRAPUP 2-Fed holds': 'Fed holds',
+      'UPDATE 1-Oil rises': 'Oil rises',
+      'US-China talks begin': 'US-China talks begin',
+      'NATO-Ukraine council meets': 'NATO-Ukraine council meets',
+      'AI/ML: what it means': 'AI/ML: what it means',
+      'TB 26-11: Woven fabric': 'TB 26-11: Woven fabric',
+    };
+    cases.forEach((text, expected) {
+      expect(cleanTitle(Story(title: text)), expected, reason: text);
+      expect(cleanSummary(text), expected, reason: text);
+    });
+  });
+
+  test('sentences with contact details are skipped', () {
+    for (final contact in [
+      'For more information, contact Kamili J. Shaw, Langley.',
+      'For further information contact the press office.',
+      'Write to press.office@example.co.uk today.',
+      'Call +91 22 4000 1234 for tickets.',
+      'Call (202) 555-0143 now.',
+      'Call 202-555-0143 now.',
+    ]) {
+      expect(cleanSummary('$contact This is news.'), 'This is news.');
+      expect(cleanSummary(contact), isNull);
+    }
+    for (final fine in [
+      'It cost \$1,200 in 2026-2027.',
+      'About 15,000 claims were settled for 425 million on 30 December 2026.',
+      'The score was 110-98 after 48 minutes.',
+    ]) {
+      expect(cleanSummary(fine), fine);
+    }
+  });
+
+  test('a summary that nearly repeats the title is left out', () {
+    List<String> lines(String title, String summary) => buildNewsScript(
+      Digest(
+        date: '',
+        generatedAt: '',
+        sectors: [
+          Sector(
+            name: 'A',
+            count: 1,
+            top: [Story(title: title, summary: summary)],
+          ),
+        ],
+      ),
+    ).segments[1].lines.sublist(1);
+
+    const shares = 'World shares stay down after hawkish Fed minutes';
+    expect(lines(shares, 'World shares stay down after Fed minutes.'), [
+      shares,
+    ]);
+    const settles =
+        'Reckitt to pay \$425 million to settle baby formula claims';
+    const detail =
+        'The claims say its Mead Johnson formula caused a severe bowel illness.';
+    expect(lines(settles, detail), [settles, detail]);
+  });
+
+  test('the 31 December digest is read without its problems', () {
+    final digest = Digest.parse(
+      File('test/fixtures/digest-2026-12-31.json').readAsStringSync(),
+    );
+    final segments = buildNewsScript(digest).segments;
+    final finance = segments.singleWhere(
+      (s) => s.section == 'Finance & Markets',
+    );
+    // The first seven stories are all about the Fed.
+    expect(finance.lines, [
+      'Finance & Markets. 185 stories.',
+      startsWith('Fed December meeting minutes show strong lean'),
+      startsWith('The Federal Reserve was so worried'),
+      startsWith('Kering CEO de Meo apologises'),
+      startsWith('Luca de Meo says'),
+      startsWith('After weeks of speculation, NSA identifies'),
+    ]);
+    // Read on its own, because it's behind the first Fed story in the brief.
+    final shares = digest.sectors[1].top[1];
+    expect(
+      cleanSummary(shares.summary),
+      'World shares stay down after Fed minutes, '
+      'oil drops as US inventories rise',
+    );
+    final spoken = segments.expand((s) => s.lines).join('\n');
+    expect(spoken, isNot(matches(RegExp('@|contact|MARKETS|PDF'))));
+    expect(spoken, contains('Flammability test results are reported'));
+  });
+
   test('a story without a clean summary is read by title only', () {
     final script = buildNewsScript(
       const Digest(

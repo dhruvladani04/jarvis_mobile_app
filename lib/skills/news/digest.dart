@@ -56,7 +56,12 @@ class Sector {
 }
 
 class Story {
-  const Story({required this.title, this.summary = '', this.source = ''});
+  const Story({
+    required this.title,
+    this.summary = '',
+    this.source = '',
+    this.topic = '',
+  });
 
   factory Story._fromJson(Object? json) {
     if (json is! Map) throw const FormatException('Not a news story');
@@ -68,10 +73,14 @@ class Story {
       title: text('title'),
       summary: text('summary'),
       source: text('source'),
+      topic: text('topic'),
     );
   }
 
   final String title;
   final String summary;
   final String source;
+
+  /// Shared by stories about the same event. Empty for a story on its own.
+  final String topic;
 }

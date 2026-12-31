@@ -20,7 +20,7 @@ Flutter builds the screens and the text. A small Kotlin layer handles everything
 
 ## What it does
 
-- **Morning brief.** Plays a chime, then reads the top three stories from each section of the day's [news digest](https://github.com/dhruvladani04/news-digest). It takes about 3 to 5 minutes.
+- **Morning brief.** Plays a chime, then reads the top three stories from each section of the day's [news digest](https://github.com/dhruvladani04/news-digest). It takes about 3 to 5 minutes. Only one story about each topic is read, so one big event can't fill a section.
 - **Keeps checking.** If the digest is late, JARVIS says so once and checks again every 15 minutes for four and a half hours, until 2:00 PM by default.
 - **Doesn't interrupt the day.** News that arrives more than an hour after the first check shows a quiet "tap to play" notification instead of speaking.
 - **Your time and days.** The first check can be any time from 5:00 AM to 6:00 PM, India time, on the weekdays you pick. The other limits move with it.
@@ -269,11 +269,13 @@ A news source has to be a JSON file in this shape, with `date` as today's date i
     {
       "name": "AI & Tech",
       "count": 42,
-      "top": [{ "title": "...", "summary": "...", "source": "..." }]
+      "top": [{ "title": "...", "summary": "...", "source": "...", "topic": "..." }]
     }
   ]
 }
 ```
+
+`topic` is optional. Stories in a section that share one are about the same event, and only the first of them is read. Agency codes, contact details and summaries that repeat the title are left out by `news_script.dart`.
 
 ### Adding a skill
 

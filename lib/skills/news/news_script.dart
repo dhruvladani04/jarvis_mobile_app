@@ -14,12 +14,21 @@ Script buildNewsScript(Digest digest) => Script(
     for (final sector in digest.sectors)
       Segment(sector.name, [
         '${sector.name}. ${_storyCount(sector.count)}.',
-        for (final story in sector.top.take(storiesPerSection))
-          ..._storyLines(story),
+        for (final story in pickStories(sector)) ..._storyLines(story),
       ]),
     const Segment('Closing', ["That's your brief. Have a good day."]),
   ],
 );
+
+/// The first stories of a section, with only one about each topic. There are
+/// fewer if the section runs out.
+List<Story> pickStories(Sector sector) {
+  final topics = <String>{};
+  return sector.top
+      .where((story) => story.topic.isEmpty || topics.add(story.topic))
+      .take(storiesPerSection)
+      .toList();
+}
 
 String _storyCount(int count) => switch (count) {
   0 => 'No stories',
@@ -32,10 +41,37 @@ List<String> _storyLines(Story story) {
   final summary = cleanSummary(story.summary);
   return [
     if (title.isNotEmpty) title,
-    if (summary != null && summary != title) summary,
+    if (summary != null && !_saysTheSame(title, summary)) summary,
   ];
 }
 
+final _word = RegExp(r'[\p{L}\d]+', unicode: true);
+
+/// True if most words of the two are the same, so hearing both is a repeat.
+bool _saysTheSame(String title, String summary) {
+  Set<String> words(String text) => {
+    for (final match in _word.allMatches(text.toLowerCase())) match[0]!,
+  };
+  final a = words(title);
+  final b = words(summary);
+  return 2 * a.intersection(b).length >= 0.68 * (a.length + b.length);
+}
+
+/// What news agencies put before a headline: "GLOBAL-MARKETS/ (UPDATE 5, PIX):"
+/// and then "GLOBAL MARKETS-" or "UPDATE 5-".
+final _wireCode = RegExp(r'^[A-Z\d-]+/(?:[A-Z\d-]*\s*\([^)]*\))?\s*:\s*');
+final _wireLabel = RegExp(
+  r'^(?:(?:UPDATE|WRAPUP|REFILE|CORRECTED)(?: \d+)?|[A-Z]+ MARKETS|FOREX|'
+  r'PRECIOUS|METALS)-\s*(?=\S)',
+);
+final _contact = RegExp(
+  r'[\w.+-]+@[\w-]+\.\w|'
+  r'(?:\+\d{1,3}[\s.-]?)?(?:\(\d{2,4}\)|\b\d{2,4})[\s.-]*\d{3,4}[\s.-]\d{3,4}\b|'
+  r'\+\d{8,}|'
+  r'\bfor (?:more|further) information,? (?:please )?contact\b',
+  caseSensitive: false,
+);
+final _linkText = RegExp(r'^Download PDF here\s+');
 final _webAddress = RegExp(
   r'https?://\S+|\bwww\.\S+|\b[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}/\S*',
 );
@@ -44,11 +80,12 @@ final _cutOffEnding = RegExp(r'[\s,;:]*(?:\[\s*(?:…|\.{3})\s*\]|…|\.{3})\s*$
 final _hackerNewsPrefix = RegExp(r'^(?:Ask|Show|Tell|Launch) HN:\s*');
 final _hackerNewsStats = RegExp(r'^\d+ points?\b.*\bcomments?\b');
 
-/// The title without web addresses, a cut-off ending or the outlet's name.
+/// The title without wire codes, web addresses, a cut-off ending or the outlet's
+/// name.
 String cleanTitle(Story story) {
-  var title = _tidySpaces(story.title.replaceAll(_webAddress, ''))
-      .replaceFirst(_cutOffEnding, '')
-      .replaceFirst(_hackerNewsPrefix, '');
+  var title = _withoutWireCode(
+    _tidySpaces(story.title.replaceAll(_webAddress, '')),
+  ).replaceFirst(_cutOffEnding, '').replaceFirst(_hackerNewsPrefix, '');
   if (story.source.isNotEmpty) {
     title = title.replaceFirst(
       RegExp('\\s+[-–—|]\\s+${RegExp.escape(story.source)}\$'),
@@ -60,9 +97,11 @@ String cleanTitle(Story story) {
 
 /// The first complete sentence worth reading aloud, or null if there is none.
 String? cleanSummary(String summary) {
-  for (final sentence in _sentences(_tidySpaces(summary))) {
+  for (var sentence in _sentences(_withoutWireCode(_tidySpaces(summary)))) {
+    sentence = sentence.replaceFirst(_linkText, '');
     if (sentence.length <= _longestSentence &&
         !sentence.contains(_webAddress) &&
+        !sentence.contains(_contact) &&
         !sentence.contains(_cutOff) &&
         !sentence.contains(_hackerNewsStats) &&
         !_endsInsideQuote(sentence) &&
@@ -72,6 +111,9 @@ String? cleanSummary(String summary) {
   }
   return null;
 }
+
+String _withoutWireCode(String text) =>
+    text.replaceFirst(_wireCode, '').replaceFirst(_wireLabel, '');
 
 /// Some feeds cut a summary off without any "…".
 bool _endsInsideQuote(String sentence) =>
