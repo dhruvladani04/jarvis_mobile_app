@@ -37,8 +37,12 @@ class ScriptStore {
     'generated_at': script.generatedAt,
     'utterances': [
       for (final segment in script.segments)
-        for (final line in segment.lines)
-          {'section': segment.section, 'text': line},
+        for (final (i, line) in segment.lines.indexed)
+          {
+            'section': segment.section,
+            'text': line,
+            'story': ?segment.stories.elementAtOrNull(i),
+          },
     ],
   };
 }

@@ -45,6 +45,8 @@ kotlin {
 
 dependencies {
     testImplementation("junit:junit:4.13.2")
+    // The real one, because Android's own is empty in unit tests.
+    testImplementation("org.json:json:20250517")
 }
 
 flutter {

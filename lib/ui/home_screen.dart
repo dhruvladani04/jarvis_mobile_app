@@ -2,7 +2,10 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../background.dart';
+import '../core/assistant.dart';
+import '../core/command_rules.dart';
 import '../core/jarvis_channel.dart';
+import '../core/microphone.dart';
 import '../core/script_store.dart';
 import '../core/skill_registry.dart';
 import '../skills/day/day_briefing_skill.dart';
@@ -11,19 +14,24 @@ import '../core/clock.dart';
 import 'settings_screen.dart';
 import 'setup_screen.dart';
 import 'status_loader.dart';
+import 'talk_section.dart';
 
-/// Play now, My day and the morning brief. Everything else is in Settings.
+/// Play now, My day, talking to JARVIS and the morning brief. Everything else is in Settings.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({
     super.key,
     required this.skills,
     required this.store,
     this.jarvis = const JarvisChannel(),
+    this.microphone,
   });
 
   final SkillRegistry skills;
   final ScriptStore store;
   final JarvisChannel jarvis;
+
+  /// Only given in tests.
+  final Microphone? microphone;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -32,6 +40,13 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> with StatusLoader {
   @override
   JarvisChannel get jarvis => widget.jarvis;
+
+  late final _microphone = widget.microphone ?? Microphone();
+  late final _assistant = Assistant(
+    jarvis: jarvis,
+    playNews: () => _afterRefresh(_playNow),
+    playDay: () => _afterRefresh(_playDay),
+  );
 
   /// What is being prepared, in words for the screen.
   String? _preparing;
@@ -51,6 +66,12 @@ class _HomeScreenState extends State<HomeScreen> with StatusLoader {
     if (!mounted || (status?.setupSeen ?? true)) return;
     await open(SetupScreen(jarvis: jarvis));
     await run(() => jarvis.tickSetup('setupSeen', true));
+  }
+
+  /// What was being read has just been stopped, and the buttons don't know yet.
+  Future<void> _afterRefresh(Future<void> Function() play) async {
+    await refresh();
+    await play();
   }
 
   Future<void> _playNow() => _start(
@@ -101,8 +122,8 @@ class _HomeScreenState extends State<HomeScreen> with StatusLoader {
     if (_preparing case final preparing?) return preparing;
     return switch (session) {
       SessionState.preparing => "Getting today's news in the background",
-      SessionState.speaking => 'Playing',
-      SessionState.paused => 'Paused',
+      SessionState.speaking => 'Playing$_place',
+      SessionState.paused => 'Paused$_place',
       SessionState.idle =>
         _briefProblem ??
             switch (status?.lastBriefResult) {
@@ -110,6 +131,29 @@ class _HomeScreenState extends State<HomeScreen> with StatusLoader {
               null => 'Ready',
             },
     };
+  }
+
+  /// Like ': AI & Tech, story 2'
+  String get _place {
+    final section = status?.section;
+    if (section == null) return '';
+    final story = status?.story;
+    return ': $section${story == null ? '' : ', story $story'}';
+  }
+
+  /// Pause or Continue, while something is being read.
+  Widget? get _toggle {
+    final paused = session == SessionState.paused;
+    if (!paused && session != SessionState.speaking) return null;
+    return OutlinedButton.icon(
+      onPressed: () => run(
+        () => jarvis.control(
+          Command(paused ? CommandKind.resume : CommandKind.pause),
+        ),
+      ),
+      icon: Icon(paused ? Icons.play_arrow : Icons.pause),
+      label: Text(paused ? 'Continue' : 'Pause'),
+    );
   }
 
   @override
@@ -138,6 +182,12 @@ class _HomeScreenState extends State<HomeScreen> with StatusLoader {
           label: const Text('My day'),
         ),
         ListTile(title: const Text('News brief'), subtitle: Text(_briefText)),
+        ?_toggle,
+        TalkSection(
+          assistant: _assistant,
+          microphone: _microphone,
+          onChanged: refresh,
+        ),
         if (status case final status?) ..._morningBrief(status),
         if (status case final status?) ?_setupWarning(status),
         if (error case final error?) ErrorRow(error),

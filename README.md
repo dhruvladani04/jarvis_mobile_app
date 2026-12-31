@@ -22,6 +22,7 @@ Flutter builds the screens and the text. A small Kotlin layer handles everything
 
 - **Morning brief.** Plays a chime, then reads the top three stories from each section of the day's [news digest](https://github.com/dhruvladani04/news-digest). It takes about 3 to 5 minutes. Only one story about each topic is read, so one big event can't fill a section.
 - **Your day.** After the news come today's weather for the city you choose, and what is left in the phone's calendar. **My day** plays that part alone. Both are optional.
+- **Voice controls.** Tap the microphone or type: next, repeat, pause, continue, stop, skip to a section, play the news or my day. JARVIS pauses, listens once and does it. These work without internet, apart from the phone's own speech recognition, which may need it.
 - **Keeps checking.** If the digest is late, JARVIS says so once and checks again every 15 minutes for four and a half hours, until 2:00 PM by default.
 - **Doesn't interrupt the day.** News that arrives more than an hour after the first check shows a quiet "tap to play" notification instead of speaking.
 - **Your time and days.** The first check can be any time from 5:00 AM to 6:00 PM, India time, on the weekdays you pick. The other limits move with it.
@@ -82,12 +83,13 @@ The two sides share one `MethodChannel`, `jarvis/core`, and the script. Dart is 
   "date": "2026-12-30",
   "generated_at": "...",
   "utterances": [
-    { "section": "Greeting", "text": "Dhruv, today's news brief is ready." }
+    { "section": "Greeting", "text": "Dhruv, today's news brief is ready." },
+    { "section": "AI & Tech", "text": "...", "story": 1 }
   ]
 }
 ```
 
-Each utterance is spoken separately, which is what makes pausing and resuming by sentence possible. Kotlin refuses a script with another version or another day's date.
+Each utterance is spoken separately, which is what makes pausing and resuming by sentence possible. `story` numbers the stories through the whole brief, so "next" and "repeat" know where one begins. It is optional: without it, they move by section. Kotlin refuses a script with another version or another day's date.
 
 ## Getting started
 
@@ -143,6 +145,9 @@ lib/
     script_store.dart        Writes script.json
     jarvis_channel.dart      Dart side of the channel
     clock.dart               Times and days in words
+    command_rules.dart       Finds a command in plain words, without internet
+    microphone.dart          Listens once, with the phone's speech recognition
+    assistant.dart           Acts on what you say or type
   skills/day/
     weather_client.dart      City search and today's weather from Open-Meteo
     day_briefing_skill.dart  Turns the weather and events into sentences
@@ -153,6 +158,7 @@ lib/
     news_brief_skill.dart    Ties the three together
   ui/
     home_screen.dart         Play now, My day, the morning switch and the warning
+    talk_section.dart        The microphone and the text box
     settings_screen.dart     Puts the sections below on one screen
     schedule_section.dart    First check time and days
     voice_picker.dart        Voices, with samples
@@ -173,6 +179,7 @@ android/app/src/main/kotlin/dev/dhruv/jarvis/
   NewsChecker.kt             Checks the digest's date
   BackgroundBrief.kt         Runs the Flutter engine without a screen
   BriefScript.kt             Reads script.json and day.json
+  StoryMoves.kt              Where next, repeat and skip go (no Android code)
   DayCalls.kt                The channel calls for the day briefing
   DayEvents.kt               What is left of today (no Android code)
   CalendarReader.kt          Reads the phone's calendar
@@ -197,6 +204,8 @@ android/app/src/main/kotlin/dev/dhruv/jarvis/
 
 **Kotlin keeps the settings.** The time, days, voice, city and setup are saved once, on the Kotlin side, because the alarm needs them when Flutter isn't running. The screens read them through the channel and keep no copy.
 
+**The microphone belongs to the app's screen.** JARVIS listens once per tap and only while the app is open. The service and the background engine can't listen at all: the engine runs without plugins.
+
 **The calendar stays on the phone.** Kotlin reads the events and Dart puts them in the script, which is private to the app. Titles are only ever spoken: they never go into a log, a notification or the lock screen.
 
 **A native alarm screen.** `AlarmActivity` is plain Android views, so it opens at once and needs no Flutter engine. JARVIS asks for it only when the phone is locked or its screen is off. While you're using the phone, you get a normal pop-up notification.
@@ -217,6 +226,7 @@ android/app/src/main/kotlin/dev/dhruv/jarvis/
 | `WAKE_LOCK` | Keeps the processor awake while speaking |
 | `RECEIVE_BOOT_COMPLETED` | Sets the next check again after a restart |
 | `INTERNET` | Downloads the digest and the weather |
+| `RECORD_AUDIO` | The microphone button. Asked for at the first tap |
 | `READ_CALENDAR` | Today's events in the day briefing. Optional |
 
 ## When things go wrong
@@ -233,6 +243,7 @@ android/app/src/main/kotlin/dev/dhruv/jarvis/
 | Full-screen alarms aren't allowed | Reads the brief with the normal notification |
 | A phone doesn't have one of the settings pages | Opens the app's own settings page |
 | You change the time after today's brief played | Says so, and starts the new time on the next chosen day |
+| There is no speech recognition, or the microphone isn't allowed | Says so on the screen. The text box does the same |
 | The chosen voice was removed | Uses the default voice and says so in the notification |
 | The speech engine hangs | Stops after a time limit and shows a notification |
 | A call takes the audio | Pauses, then resumes after the call |
@@ -251,11 +262,11 @@ adb logcat -s JARVIS
 ## Testing
 
 ```bash
-flutter test       # Skills, script cleaning, storage and screens
+flutter test       # Skills, script cleaning, commands, storage and screens
 dart analyze
 ```
 
-The Kotlin schedule rules have their own tests. Gradle needs JDK 17 or later, and the one that comes with Android Studio works. If your `JAVA_HOME` points to an older version, change it for one terminal only. In PowerShell on Windows:
+The Kotlin rules for the schedule, the calendar and moving between stories have their own tests. Gradle needs JDK 17 or later, and the one that comes with Android Studio works. If your `JAVA_HOME` points to an older version, change it for one terminal only. In PowerShell on Windows:
 
 ```powershell
 $env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
@@ -328,4 +339,4 @@ Register it in `main()`, and give it a button or another trigger. `DayBriefingSk
 - [x] Settings screen, phone setup and full-screen alarm
 - [ ] Phone tests: the overnight schedule, the setup and the full-screen alarm have only been tested on an emulator so far
 
-Ideas for later: voice commands and a market brief.
+Ideas for later: a market brief.

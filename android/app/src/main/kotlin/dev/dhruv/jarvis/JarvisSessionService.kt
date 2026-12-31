@@ -86,8 +86,25 @@ class JarvisSessionService : Service() {
                 onChange?.invoke()
             }
 
+        /** The number of the news story being read, or null outside a story. */
+        val story: Int? get() = running?.run { lines.getOrNull(index)?.story }
+
+        /** The sections of what is being read, in order. */
+        val sections: List<String>
+            get() = running?.lines.orEmpty().map { it.section }.filter { it.isNotEmpty() }.distinct()
+
+        /** The service while it exists, for the app's own screens. */
+        private var running: JarvisSessionService? = null
+
         /** Told when [state] or [section] changes. */
         var onChange: (() -> Unit)? = null
+
+        /**
+         * Carries out a command from the app: pause, resume, stop, next, repeat or skipTo a
+         * section. False if there is nothing it applies to.
+         */
+        fun control(command: String, section: String?): Boolean =
+            running?.takeIf { it.active }?.obey(command, section) ?: false
 
         /** Reads the saved script aloud. Call it while the app is on screen. */
         fun playBrief(context: Context) = play(context, ACTION_PLAY_BRIEF)
@@ -119,10 +136,7 @@ class JarvisSessionService : Service() {
             .apply { setReferenceCounted(false) }
     }
 
-    private var sentences: List<String> = emptyList()
-
-    /** The section of each sentence of the brief. */
-    private var sections: List<String> = emptyList()
+    private var lines: List<ScriptLine> = emptyList()
     private var index = 0
     private var active = false
     private var isBrief = false
@@ -164,6 +178,11 @@ class JarvisSessionService : Service() {
             .build()
     }
 
+    override fun onCreate() {
+        super.onCreate()
+        running = this
+    }
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -185,6 +204,7 @@ class JarvisSessionService : Service() {
 
     override fun onDestroy() {
         releaseSession()
+        if (running === this) running = null
         Log.i(TAG, "Service destroyed")
         super.onDestroy()
     }
@@ -203,10 +223,10 @@ class JarvisSessionService : Service() {
             Log.i(TAG, "Alarm skipped, JARVIS is busy")
             return
         }
-        val lines = intent.getStringArrayListExtra(EXTRA_SENTENCES)
-        openSession(brief = lines == null, alarm = true)
+        val sentences = intent.getStringArrayListExtra(EXTRA_SENTENCES)
+        openSession(brief = sentences == null, alarm = true)
         Log.i(TAG, "Session started, alarm was $late ms late")
-        if (lines != null) return speak(lines)
+        if (sentences != null) return speak(sentences.map { ScriptLine(it) })
         buildBrief { problem -> if (problem == null) speakBrief() else fail(problem) }
     }
 
@@ -258,7 +278,7 @@ class JarvisSessionService : Service() {
             }
             CheckAction.SAY_NOT_YET -> {
                 check.did = "Said the news isn't out yet"
-                speak(listOf("Today's news isn't out yet. I'll keep checking."))
+                speak(listOf(ScriptLine("Today's news isn't out yet. I'll keep checking.")))
             }
             CheckAction.SAY_UNREACHABLE -> sayUnreachable(check)
             CheckAction.STAY_SILENT ->
@@ -273,7 +293,7 @@ class JarvisSessionService : Service() {
 
     private fun sayUnreachable(check: Check) {
         check.did = "Said the news couldn't be checked"
-        speak(listOf("I couldn't check the news. I'll keep trying."))
+        speak(listOf(ScriptLine("I couldn't check the news. I'll keep trying.")))
     }
 
     private fun announceBrief(check: Check) {
@@ -356,9 +376,8 @@ class JarvisSessionService : Service() {
         } catch (e: BriefScript.Unusable) {
             return fail(e.message)
         }
-        sections = lines.map { it.section }
         showsAlarm = (check != null || fromAlarm) && isLocked()
-        speak(lines.map { it.text })
+        speak(lines)
     }
 
     private fun isLocked() = getSystemService(KeyguardManager::class.java).isKeyguardLocked ||
@@ -370,7 +389,7 @@ class JarvisSessionService : Service() {
         fromAlarm = alarm
         this.quiet = quiet
         showsAlarm = false
-        sections = emptyList()
+        lines = emptyList()
         check = null
         announcedBy = null
         buildTime = null
@@ -387,9 +406,9 @@ class JarvisSessionService : Service() {
         showForeground()
     }
 
-    private fun speak(lines: List<String>) {
-        sentences = lines
-        if (sentences.isEmpty()) return fail("There was nothing to say.")
+    private fun speak(newLines: List<ScriptLine>) {
+        lines = newLines
+        if (lines.isEmpty()) return fail("There was nothing to say.")
         state = State.SPEAKING
         if (quiet || showsAlarm) {
             quiet = false
@@ -401,6 +420,35 @@ class JarvisSessionService : Service() {
         requestFocus()
         startSpeechEngine()
         playChime()
+    }
+
+    private fun obey(command: String, section: String?): Boolean {
+        if (command == "stop") {
+            dismiss("Stopped by you")
+            return true
+        }
+        if (state == State.PREPARING) return false // Nothing is being read yet.
+        Log.i(TAG, "Command: $command")
+        when (command) {
+            "pause" -> pause(byFocusLoss = false)
+            "resume" -> resume()
+            "next" -> goTo(lines.nextFrom(index))
+            "repeat" -> goTo(lines.repeatFrom(index))
+            "skipTo" -> goTo(lines.startOf(section) ?: return false)
+            else -> return false
+        }
+        return true
+    }
+
+    /** Goes on from another sentence, also after a pause. Null means that nothing is left. */
+    private fun goTo(line: Int?) {
+        if (line == null) return dismiss("Finished")
+        index = line
+        if (paused) return resume()
+        disarmWatchdog()
+        generation++
+        tts?.stop()
+        if (speechReady) speakWhenReady() else armInitWatchdog()
     }
 
     private fun pause(byFocusLoss: Boolean) {
@@ -620,17 +668,17 @@ class JarvisSessionService : Service() {
     private fun speakWhenReady() {
         val engine = tts ?: return
         if (!active || paused || !chimeDone || !speechReady) return
-        if (index >= sentences.size) {
+        if (index >= lines.size) {
             return finish(
                 if (chosenVoiceMissing) "Finished, but your chosen voice is missing" else "Finished"
             )
         }
 
         armWatchdog(SENTENCE_LIMIT_MS, "The speech engine stopped responding.")
-        Log.i(TAG, "Speaking sentence ${index + 1} of ${sentences.size}")
-        section = sections.getOrNull(index)
+        Log.i(TAG, "Speaking sentence ${index + 1} of ${lines.size}")
+        section = lines[index].section.ifEmpty { null }
         val queued = engine.speak(
-            sentences[index], TextToSpeech.QUEUE_FLUSH, null, "$generation:$index"
+            lines[index].text, TextToSpeech.QUEUE_FLUSH, null, "$generation:$index"
         )
         if (queued != TextToSpeech.SUCCESS) fail("The speech engine refused to speak.")
     }

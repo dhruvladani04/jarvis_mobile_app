@@ -36,10 +36,14 @@ class Script {
 
 /// One part of a script. Each line is spoken as one utterance.
 class Segment {
-  const Segment(this.section, this.lines);
+  const Segment(this.section, this.lines, {this.stories = const []});
 
   final String section;
   final List<String> lines;
+
+  /// The number of the story that each line belongs to, or null for a line
+  /// outside a story. Empty if there are no stories.
+  final List<int?> stories;
 }
 
 /// Why a skill has nothing to say. [message] is shown on screen as it is.

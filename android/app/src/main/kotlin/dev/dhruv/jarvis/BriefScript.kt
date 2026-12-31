@@ -12,12 +12,10 @@ object BriefScript {
     /** Why the script can't be read aloud, in words for the notification. */
     class Unusable(override val message: String) : Exception(message)
 
-    class Line(val section: String, val text: String)
-
     private const val VERSION = 1
 
     /** Today's lines, in speaking order. [name] is one of the two files that Dart writes. */
-    fun load(filesDir: File, name: String = "script.json"): List<Line> {
+    fun load(filesDir: File, name: String = "script.json"): List<ScriptLine> {
         val file = File(filesDir, "brief/$name")
         if (!file.exists()) throw Unusable("There is no saved news brief. Tap Play now to get one.")
         try {
@@ -31,7 +29,11 @@ object BriefScript {
             val utterances = json.getJSONArray("utterances")
             return List(utterances.length()) {
                 val utterance = utterances.getJSONObject(it)
-                Line(utterance.getString("section"), utterance.getString("text"))
+                ScriptLine(
+                    utterance.getString("text"),
+                    utterance.getString("section"),
+                    if (utterance.has("story")) utterance.getInt("story") else null
+                )
             }
         } catch (e: JSONException) {
             throw Unusable("The saved news brief is damaged.")

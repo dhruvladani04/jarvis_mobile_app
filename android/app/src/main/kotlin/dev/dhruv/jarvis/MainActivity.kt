@@ -81,6 +81,11 @@ class MainActivity : FlutterActivity() {
                             result.error("busy", "JARVIS is already speaking", null)
                         }
                     }
+                    "control" -> result.success(
+                        JarvisSessionService.control(
+                            call.argument<String>("command")!!, call.argument<String>("section")
+                        )
+                    )
                     "listVoices" -> voices.list { list ->
                         if (list == null) {
                             result.error("no_speech", "The speech engine didn't start", null)
@@ -191,6 +196,9 @@ class MainActivity : FlutterActivity() {
             "lastLateMs" to record.lastLateMs,
             "lastResult" to record.lastResult,
             "session" to JarvisSessionService.state.name.lowercase(),
+            "section" to JarvisSessionService.section,
+            "story" to JarvisSessionService.story,
+            "sections" to JarvisSessionService.sections,
             "lastBriefResult" to record.lastBriefResult,
             "morningOn" to morning.isOn,
             "firstCheck" to timeInIndia(today.first),

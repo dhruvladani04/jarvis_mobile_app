@@ -31,7 +31,8 @@ class BackgroundBrief(private val context: Context, private val done: (String?) 
     fun start() {
         handler.postDelayed({ finish("Getting the news took too long.") }, LIMIT_MS)
         try {
-            val newEngine = FlutterEngine(context.applicationContext)
+            // Without plugins: it needs none, and the microphone has no place here.
+            val newEngine = FlutterEngine(context.applicationContext, null, false)
             engine = newEngine
             MethodChannel(newEngine.dartExecutor.binaryMessenger, "jarvis/core")
                 .setMethodCallHandler { call, result ->

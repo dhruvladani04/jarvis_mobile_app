@@ -1,0 +1,181 @@
+enum CommandKind { next, repeat, pause, resume, stop, skipTo, playNews, myDay }
+
+/// Something you can tell JARVIS to do.
+class Command {
+  const Command(this.kind, [this.section]);
+
+  final CommandKind kind;
+
+  /// Only for [CommandKind.skipTo]: one of the sections being read.
+  final String? section;
+
+  @override
+  bool operator ==(Object other) =>
+      other is Command && other.kind == kind && other.section == section;
+
+  @override
+  int get hashCode => Object.hash(kind, section);
+
+  @override
+  String toString() => 'Command(${kind.name}, $section)';
+}
+
+/// Finds a command in plain words, without internet. It only accepts whole
+/// phrases it knows, so "what happens next in Ukraine" isn't "next".
+class CommandRules {
+  const CommandRules();
+
+  static const _phrases = {
+    CommandKind.next: {
+      ...{'next', 'next one', 'next story', 'next news', 'skip', 'skip it'},
+      ...{'skip this', 'skip that', 'skip story', 'skip this story'},
+      ...{'skip this one', 'skip that one', 'skip to next story'},
+      ...{'go to next story', 'go to next one', 'move on', 'another one'},
+      ...{'play next story', 'read next story', 'skip to next one'},
+    },
+    CommandKind.repeat: {
+      ...{'repeat', 'repeat that', 'repeat it', 'repeat this', 'again'},
+      ...{'repeat story', 'repeat this story', 'repeat that story'},
+      ...{'say that again', 'say it again', 'read that again', 'once more'},
+      ...{'read it again', 'read this story again', 'one more time'},
+      ...{'start story again', 'start this story again', 'play that again'},
+      ...{'come again', 'pardon', 'what was that', 'what did you say'},
+    },
+    CommandKind.pause: {
+      ...{'pause', 'pause it', 'pause that', 'pause news', 'pause brief'},
+      ...{'wait', 'wait a minute', 'wait a moment', 'wait a second'},
+      ...{'hold on', 'hang on', 'one moment', 'one second', 'just a second'},
+      ...{'just a moment', 'just a minute'},
+    },
+    CommandKind.resume: {
+      ...{'continue', 'continue reading', 'continue news', 'continue brief'},
+      ...{'resume', 'resume news', 'resume brief', 'unpause', 'go on'},
+      ...{'carry on', 'keep going', 'keep reading', 'go ahead', 'play'},
+    },
+    CommandKind.stop: {
+      ...{'stop', 'stop it', 'stop that', 'stop reading', 'stop talking'},
+      ...{'stop news', 'stop brief', 'stop playing', 'be quiet', 'quiet'},
+      ...{'silence', 'shut up', 'enough', 'thats enough', 'that is enough'},
+      ...{'cancel', 'end', 'end brief', 'im done', 'thats all'},
+    },
+    CommandKind.playNews: {
+      ...{'news', 'news brief', 'brief', 'play news', 'play news brief'},
+      ...{'play brief', 'play todays news', 'todays news', 'read news'},
+      ...{'read me news', 'read todays news', 'read brief', 'start news'},
+      ...{'start brief', 'start news brief', 'morning brief', 'play now'},
+      ...{'play morning brief', 'whats news', 'whats in news', 'tell me news'},
+      ...{'give me news', 'whats in news today', 'play news again'},
+    },
+    CommandKind.myDay: {
+      ...{'my day', 'play my day', 'read my day', 'tell me about my day'},
+      ...{'hows my day', 'how is my day', 'how does my day look'},
+      ...{'whats my day like', 'what does my day look like', 'day briefing'},
+      ...{'how is my day looking', 'hows my day looking', 'whats on today'},
+      ...{'my calendar', 'my schedule', 'my meetings', 'whats on my calendar'},
+      ...{'do i have any meetings today', 'what do i have today'},
+      ...{'whats on my calendar today', 'whats my schedule today'},
+    },
+  };
+
+  /// Other words for a section, for the words its name really has.
+  static const _otherWords = {
+    'money': 'finance',
+    'financial': 'finance',
+    'business': 'finance',
+    'stock': 'markets',
+    'economy': 'finance',
+    'technology': 'tech',
+    'artificial': 'ai',
+    'defence': 'defense',
+    'politics': 'geopolitics',
+    'world': 'geopolitics',
+    'startup': 'startups',
+    'movie': 'entertainment',
+    'film': 'entertainment',
+    'calendar': 'day',
+    'weather': 'day',
+    'meeting': 'day',
+  };
+
+  static final _politeness = RegExp(
+    r'\b(?:(?:hey|hi|ok|okay|so|um|uh) )*jarvis\b|'
+    r'^(?:hey|ok|okay|um|uh)\b|'
+    r'\b(?:please|thanks|thank you)\b|'
+    r'^\s*(?:can|could|would|will) you\b|'
+    r'\bthe\b|\bfor me\b|\b(?:right )?now$',
+  );
+  static final _skipTo = RegExp(
+    r'^(?:skip|go|jump|move|switch|take me) (?:ahead |straight |over )?to (.+)$|'
+    r'^(?:play|read)(?: me)? (.+)$',
+  );
+  static final _skipOver = RegExp(r'^skip (.+)$');
+  static const _thisSection = {
+    ...{'next section', 'skip section', 'skip this section'},
+    ...{'skip to next section', 'go to next section', 'next topic'},
+  };
+
+  /// The command in [text], or null if there is none. [sections] are the ones
+  /// being read, in order, and [current] is where JARVIS is.
+  Command? match(
+    String text, {
+    List<String> sections = const [],
+    String? current,
+  }) {
+    final said = _simplify(text);
+    if (said == 'now' || said.isEmpty) return null;
+    for (final MapEntry(key: kind, value: phrases) in _phrases.entries) {
+      if (phrases.contains(said)) return Command(kind);
+    }
+    if (_thisSection.contains(said)) return _after(current, sections);
+    if (_skipTo.firstMatch(said) case final match?) {
+      final section = findSection(match[1] ?? match[2]!, sections);
+      if (section != null) return Command(CommandKind.skipTo, section);
+    }
+    // Only the section being read can be skipped.
+    if (_skipOver.firstMatch(said) case final match?
+        when current != null && findSection(match[1]!, sections) == current) {
+      return _after(current, sections);
+    }
+    return null;
+  }
+
+  /// The section that [words] are about, or null if none or several are.
+  static String? findSection(String words, List<String> sections) {
+    final said = _words(words);
+    if (said.isEmpty) return null;
+    final found = [
+      for (final section in sections)
+        // Every word has to fit, so "play the finance minister" doesn't.
+        if (said.every(_words(section).contains)) section,
+    ];
+    return found.length == 1 ? found.single : null;
+  }
+
+  static Command? _after(String? current, List<String> sections) {
+    final next = sections.indexOf(current ?? '') + 1;
+    return next == 0 || next >= sections.length
+        ? null
+        : Command(CommandKind.skipTo, sections[next]);
+  }
+
+  /// Lower case, without punctuation, politeness and extra spaces.
+  static String _simplify(String text) => text
+      .toLowerCase()
+      .replaceAll(RegExp("['’]"), '')
+      .replaceAll(RegExp(r'[^\p{L}\p{N}]+', unicode: true), ' ')
+      .replaceAll(_politeness, ' ')
+      .replaceAll(RegExp(' +'), ' ')
+      .trim();
+
+  static Set<String> _words(String text) => {
+    for (final word in _simplify(text).split(' '))
+      if (!const {
+        ...{'', 'and', 'news', 'section', 'story', 'stories', 'part', 'bit'},
+        ...{'stuff', 'my'},
+      }.contains(word))
+        _otherWords[word] ?? _otherWords[_singular(word)] ?? word,
+  };
+
+  static String _singular(String word) =>
+      word.endsWith('s') ? word.substring(0, word.length - 1) : word;
+}

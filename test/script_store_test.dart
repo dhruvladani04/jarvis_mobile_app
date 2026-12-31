@@ -16,6 +16,25 @@ class FakeJarvis extends JarvisChannel {
 }
 
 void main() {
+  test('lines of a story carry its number', () async {
+    final dir = await Directory.systemTemp.createTemp('jarvis_test');
+    addTearDown(() => dir.delete(recursive: true));
+    await ScriptStore(jarvis: FakeJarvis(dir.path)).save(
+      const Script(
+        date: '',
+        generatedAt: '',
+        segments: [
+          Segment('Tech', ['Intro', 'Title'], stories: [null, 1]),
+        ],
+      ),
+    );
+    final saved = await File('${dir.path}/brief/script.json').readAsString();
+    expect((jsonDecode(saved) as Map)['utterances'], [
+      {'section': 'Tech', 'text': 'Intro'},
+      {'section': 'Tech', 'text': 'Title', 'story': 1},
+    ]);
+  });
+
   test('the day briefing has its own file', () async {
     final dir = await Directory.systemTemp.createTemp('jarvis_test');
     addTearDown(() => dir.delete(recursive: true));

@@ -15,6 +15,8 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <!-- Today's events in the day briefing. Optional, asked for in the phone setup. -->
     <uses-permission android:name="android.permission.READ_CALENDAR"/>
+    <!-- Asked for at the first tap on the microphone. Only used while the app is on screen. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
     <!-- Downloads the news and the weather. -->
     <uses-permission android:name="android.permission.INTERNET"/>
 
@@ -78,6 +80,10 @@
         <!-- Lets the app see the phone's speech engine. -->
         <intent>
             <action android:name="android.intent.action.TTS_SERVICE"/>
+        </intent>
+        <!-- And its speech recognition. -->
+        <intent>
+            <action android:name="android.speech.RecognitionService"/>
         </intent>
         <!-- Used by the Flutter engine for text selection actions. -->
         <intent>

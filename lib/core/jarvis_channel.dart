@@ -1,5 +1,7 @@
 import 'package:flutter/services.dart';
 
+import 'command_rules.dart';
+
 enum SessionState { idle, preparing, speaking, paused }
 
 /// What the Kotlin side knows about permissions, the alarm and the session.
@@ -21,6 +23,9 @@ class JarvisStatus {
     this.lastLate,
     this.lastResult,
     this.session = SessionState.idle,
+    this.section,
+    this.story,
+    this.sections = const [],
     this.lastBriefResult,
     this.morningOn = false,
     required this.firstCheck,
@@ -60,6 +65,9 @@ class JarvisStatus {
       lastResult: map['lastResult'] as String?,
       session:
           SessionState.values.asNameMap()[map['session']] ?? SessionState.idle,
+      section: map['section'] as String?,
+      story: map['story'] as int?,
+      sections: (map['sections'] as List?)?.cast<String>() ?? const [],
       lastBriefResult: map['lastBriefResult'] as String?,
       morningOn: map['morningOn'] == true,
       firstCheck: map['firstCheck']! as String,
@@ -98,6 +106,13 @@ class JarvisStatus {
   final Duration? lastLate;
   final String? lastResult;
   final SessionState session;
+
+  /// The section being read, and the number of the story in the brief.
+  final String? section;
+  final int? story;
+
+  /// All sections of what is being read, in order.
+  final List<String> sections;
   final String? lastBriefResult;
   final bool morningOn;
 
@@ -249,6 +264,15 @@ class JarvisChannel {
 
   /// Reads the saved script aloud.
   Future<void> playNow() => channel.invokeMethod('playNow');
+
+  /// Carries out a command about what is being read. False if nothing is, or if
+  /// it can't be done.
+  Future<bool> control(Command command) async =>
+      await channel.invokeMethod<bool>('control', {
+        'command': command.kind.name,
+        'section': command.section,
+      }) ??
+      false;
 
   /// Reads the saved day briefing aloud.
   Future<void> playDay() => channel.invokeMethod('playDay');

@@ -217,6 +217,17 @@ void main() {
     expect(spoken, contains('Flammability test results are reported'));
   });
 
+  test('stories are numbered through the whole brief', () {
+    final segments = buildNewsScript(digest).segments;
+    expect(segments.first.stories, isEmpty);
+    expect(segments[1].stories.toSet(), {null, 1, 2, 3});
+    expect(segments[2].stories.toSet(), {null, 4, 5, 6});
+    for (final segment in segments.sublist(1, 6)) {
+      expect(segment.stories, hasLength(segment.lines.length));
+      expect(segment.stories.first, isNull); // "AI & Tech. 26 stories."
+    }
+  });
+
   test('a story without a clean summary is read by title only', () {
     final script = buildNewsScript(
       const Digest(
