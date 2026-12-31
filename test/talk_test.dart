@@ -94,7 +94,9 @@ void main() {
             _ => 'speaking',
           };
           return true;
-        case 'playNow' || 'playDay':
+        case 'getFilesDir':
+          return 'there/is/no/such/folder';
+        case 'playNow' || 'playDay' || 'say':
           done.add(call.method);
           session = 'speaking';
       }
@@ -210,15 +212,20 @@ void main() {
     }
   });
 
-  testWidgets('my day and the news replace what is being read', (tester) async {
+  testWidgets('my day goes in between, and the news replaces the brief', (
+    tester,
+  ) async {
     await open(tester);
     await type(tester, 'my day');
-    expect(done, ['pause', 'stop', 'playDay']);
+    expect(done, ['pause', 'playDay']);
+    await type(tester, 'what do I have tomorrow?');
+    expect(done.skip(2), ['pause', 'playDay']);
+    expect(find.textContaining('I can only look at today'), findsOneWidget);
     await type(tester, 'play the news');
-    expect(done.skip(3), ['pause', 'stop', 'playNow']);
+    expect(done.skip(4), ['pause', 'stop', 'playNow']);
   });
 
-  testWidgets('says when nothing is being read, or nothing fits', (
+  testWidgets('says when nothing is being read, or there is no key', (
     tester,
   ) async {
     session = 'idle';
@@ -229,9 +236,9 @@ void main() {
       findsOneWidget,
     );
     await type(tester, 'blah');
-    expect(find.textContaining("I don't know that one"), findsOneWidget);
+    expect(find.textContaining('I need a Gemini key'), findsOneWidget);
     await type(tester, 'play the news');
-    expect(done, ['playNow']);
+    expect(done, ['say', 'pause', 'stop', 'playNow']);
   });
 
   test('every command has the name Kotlin knows', () {

@@ -1,3 +1,5 @@
+import 'clock.dart';
+
 /// Something JARVIS can do. A skill only builds text: it never touches the
 /// alarm or the speech engine.
 abstract class Skill {
@@ -14,11 +16,7 @@ class SkillContext {
   final DateTime now;
 
   /// Today's date in India (always UTC+5:30), as YYYY-MM-DD.
-  String get todayInIndia => now
-      .toUtc()
-      .add(const Duration(hours: 5, minutes: 30))
-      .toIso8601String()
-      .substring(0, 10);
+  String get todayInIndia => india(now).toIso8601String().substring(0, 10);
 }
 
 /// What JARVIS will say, and which day it belongs to.

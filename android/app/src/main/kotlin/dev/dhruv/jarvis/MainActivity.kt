@@ -1,11 +1,13 @@
 package dev.dhruv.jarvis
 
 import android.content.Intent
+import android.os.Bundle
 import android.speech.tts.Voice
 import android.util.Log
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import java.security.GeneralSecurityException
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalTime
@@ -71,11 +73,25 @@ class MainActivity : FlutterActivity() {
                         result.success(null)
                     }
                     "getFilesDir" -> result.success(filesDir.path)
-                    "playNow", "playDay" -> {
+                    "playDay" -> speakUp(result) { JarvisSessionService.playDay(this) }
+                    "say" -> speakUp(result) {
+                        JarvisSessionService.say(this, call.arguments<List<String>>()!!)
+                    }
+                    "getGeminiKey" -> result.success(GeminiKeyStore(this).read())
+                    "saveGeminiKey" -> try {
+                        GeminiKeyStore(this).save(call.arguments<String>()!!)
+                        result.success(null)
+                    } catch (e: GeneralSecurityException) {
+                        result.error("not_saved", "This phone couldn't encrypt the key.", null)
+                    }
+                    "removeGeminiKey" -> {
+                        GeminiKeyStore(this).remove()
+                        result.success(null)
+                    }
+                    "playNow" -> {
                         if (JarvisSessionService.state == JarvisSessionService.State.IDLE) {
                             voices.stop()
-                            if (call.method == "playNow") JarvisSessionService.playBrief(this)
-                            else JarvisSessionService.playDay(this)
+                            JarvisSessionService.playBrief(this)
                             result.success(null)
                         } else {
                             result.error("busy", "JARVIS is already speaking", null)
@@ -146,6 +162,11 @@ class MainActivity : FlutterActivity() {
             }
     }
 
+    override fun onCreate(savedInstanceState: Bundle?) {
+        GeminiKeyStore(this).importForTesting()
+        super.onCreate(savedInstanceState)
+    }
+
     override fun onResume() {
         super.onResume()
         try {
@@ -158,6 +179,16 @@ class MainActivity : FlutterActivity() {
     override fun onDestroy() {
         voices.close()
         super.onDestroy()
+    }
+
+    private fun speakUp(result: MethodChannel.Result, speak: () -> Boolean) {
+        voices.stop()
+        try {
+            if (speak()) result.success(null)
+            else result.error("busy", "JARVIS is getting the news", null)
+        } catch (e: IllegalStateException) { // The app has left the screen in the meantime.
+            result.error("not_on_screen", "JARVIS can only speak while the app is open", null)
+        }
     }
 
     private fun schedule(
@@ -199,6 +230,8 @@ class MainActivity : FlutterActivity() {
             "section" to JarvisSessionService.section,
             "story" to JarvisSessionService.story,
             "sections" to JarvisSessionService.sections,
+            "answering" to JarvisSessionService.answering,
+            "geminiKeySaved" to GeminiKeyStore(this).isSaved,
             "lastBriefResult" to record.lastBriefResult,
             "morningOn" to morning.isOn,
             "firstCheck" to timeInIndia(today.first),

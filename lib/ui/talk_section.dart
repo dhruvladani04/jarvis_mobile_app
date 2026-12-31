@@ -29,7 +29,7 @@ class _TalkSectionState extends State<TalkSection> {
   bool _listening = false;
   bool _busy = false;
 
-  /// What JARVIS heard, or what there is to say about it.
+  /// What JARVIS heard, and the answer.
   String? _message;
 
   @override
@@ -85,7 +85,7 @@ class _TalkSectionState extends State<TalkSection> {
   }
 
   Future<void> _act(String text) async {
-    if (mounted) setState(() => _message = '“$text”');
+    if (mounted) setState(() => _message = '“$text”\n…');
     final reply = await widget.assistant.act(text);
     await widget.onChanged();
     _finish(['“$text”', ?reply].join('\n'));
@@ -112,7 +112,7 @@ class _TalkSectionState extends State<TalkSection> {
               controller: _text,
               textInputAction: TextInputAction.send,
               decoration: const InputDecoration(
-                hintText: 'Tell JARVIS what to do',
+                hintText: 'Tell or ask JARVIS something',
               ),
               onSubmitted: _send,
             ),

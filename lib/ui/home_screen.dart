@@ -2,8 +2,10 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../background.dart';
+import '../core/ask_jarvis.dart';
 import '../core/assistant.dart';
 import '../core/command_rules.dart';
+import '../core/gemini_client.dart';
 import '../core/jarvis_channel.dart';
 import '../core/microphone.dart';
 import '../core/script_store.dart';
@@ -24,6 +26,7 @@ class HomeScreen extends StatefulWidget {
     required this.store,
     this.jarvis = const JarvisChannel(),
     this.microphone,
+    this.gemini,
   });
 
   final SkillRegistry skills;
@@ -32,6 +35,7 @@ class HomeScreen extends StatefulWidget {
 
   /// Only given in tests.
   final Microphone? microphone;
+  final GeminiClient? gemini;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -44,8 +48,17 @@ class _HomeScreenState extends State<HomeScreen> with StatusLoader {
   late final _microphone = widget.microphone ?? Microphone();
   late final _assistant = Assistant(
     jarvis: jarvis,
-    playNews: () => _afterRefresh(_playNow),
-    playDay: () => _afterRefresh(_playDay),
+    playNews: () async {
+      // The brief has just been stopped, and the buttons don't know yet.
+      await refresh();
+      await _playNow();
+    },
+    playDay: () => _playDay(inBetween: true),
+    questions: AskJarvis(
+      jarvis: jarvis,
+      store: widget.store,
+      gemini: widget.gemini,
+    ),
   );
 
   /// What is being prepared, in words for the screen.
@@ -68,34 +81,31 @@ class _HomeScreenState extends State<HomeScreen> with StatusLoader {
     await run(() => jarvis.tickSetup('setupSeen', true));
   }
 
-  /// What was being read has just been stopped, and the buttons don't know yet.
-  Future<void> _afterRefresh(Future<void> Function() play) async {
-    await refresh();
-    await play();
-  }
-
   Future<void> _playNow() => _start(
     "Downloading today's news…",
     () => saveBrief(widget.skills[NewsBriefSkill.skillId], widget.store),
     jarvis.playNow,
   );
 
-  Future<void> _playDay() => _start(
+  Future<void> _playDay({bool inBetween = false}) => _start(
     'Looking at your day…',
     () => prepareAndSave(
       widget.skills[DayBriefingSkill.skillId],
       widget.store.saveDay,
     ),
     jarvis.playDay,
+    inBetween: inBetween,
   );
 
   /// Has a script written and played. [prepare] gives null or what went wrong.
+  /// With [inBetween], a brief that is being read waits for it.
   Future<void> _start(
     String preparing,
     Future<String?> Function() prepare,
-    Future<void> Function() play,
-  ) async {
-    if (_busy) return;
+    Future<void> Function() play, {
+    bool inBetween = false,
+  }) async {
+    if (inBetween ? _preparing != null : _busy) return;
     setState(() {
       _preparing = preparing;
       _briefProblem = null;
@@ -122,6 +132,7 @@ class _HomeScreenState extends State<HomeScreen> with StatusLoader {
     if (_preparing case final preparing?) return preparing;
     return switch (session) {
       SessionState.preparing => "Getting today's news in the background",
+      SessionState.speaking when status!.answering => 'Answering',
       SessionState.speaking => 'Playing$_place',
       SessionState.paused => 'Paused$_place',
       SessionState.idle =>
@@ -184,6 +195,8 @@ class _HomeScreenState extends State<HomeScreen> with StatusLoader {
         ListTile(title: const Text('News brief'), subtitle: Text(_briefText)),
         ?_toggle,
         TalkSection(
+          // Keeps the answer when the button above comes or goes.
+          key: const ValueKey('talk'),
           assistant: _assistant,
           microphone: _microphone,
           onChanged: refresh,

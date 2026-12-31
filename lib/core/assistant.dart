@@ -1,4 +1,8 @@
+import 'package:flutter/services.dart';
+
+import 'ask_jarvis.dart';
 import 'command_rules.dart';
+import 'gemini_client.dart';
 import 'jarvis_channel.dart';
 
 /// Acts on what you say or type.
@@ -7,20 +11,30 @@ class Assistant {
     required this.jarvis,
     required this.playNews,
     required this.playDay,
+    required this.questions,
     this.rules = const CommandRules(),
   });
 
   final JarvisChannel jarvis;
   final CommandRules rules;
+  final AskJarvis questions;
 
-  /// Get today's news or the day briefing and read it.
+  /// Get today's news or the day briefing and read it. The news replaces what
+  /// is being read, and the day briefing goes in between.
   final Future<void> Function() playNews;
   final Future<void> Function() playDay;
 
   /// Pauses what is being read, so JARVIS can listen.
   Future<void> pause() => jarvis.control(const Command(CommandKind.pause));
 
-  /// Does what [text] asks. Gives what to show on the screen, if anything.
+  static final _anotherDay = RegExp(
+    r'\b(?:tomorrow|yesterday|week|weekend|month|'
+    r'(?:mon|tues|wednes|thurs|fri|satur|sun)days?)\b',
+    caseSensitive: false,
+  );
+
+  /// Does what [text] asks, or answers it. Gives what to show on the screen, if
+  /// anything.
   Future<String?> act(String text) async {
     await pause();
     final status = await jarvis.getStatus();
@@ -29,20 +43,35 @@ class Assistant {
       sections: status.sections,
       current: status.section,
     );
-    if (command == null) {
-      return "I don't know that one. Try next, repeat, pause, continue, stop, "
-          'skip to finance, play the news or my day.';
+    if (command == null) return _answer(text);
+    final reply = await run(command);
+    return command.kind == CommandKind.myDay && _anotherDay.hasMatch(text)
+        ? 'I can only look at today, so this is your day today.'
+        : reply;
+  }
+
+  /// The answer, or why there is none, both spoken and shown.
+  Future<String> _answer(String question) async {
+    String answer;
+    try {
+      answer = await questions.ask(question);
+    } on GeminiException catch (e) {
+      answer = e.message;
     }
-    return run(command);
+    try {
+      await jarvis.say(AskJarvis.sentences(answer));
+    } on PlatformException {
+      // The app has left the screen, or is getting the news. It's still shown.
+    }
+    return answer;
   }
 
   Future<String?> run(Command command) async {
     switch (command.kind) {
       case CommandKind.playNews:
-        await _stop();
+        await jarvis.control(const Command(CommandKind.stop));
         await playNews();
       case CommandKind.myDay:
-        await _stop();
         await playDay();
       default:
         if (!await jarvis.control(command)) {
@@ -51,6 +80,4 @@ class Assistant {
     }
     return null;
   }
-
-  Future<void> _stop() => jarvis.control(const Command(CommandKind.stop));
 }

@@ -108,6 +108,46 @@ class CommandRules {
     r'^(?:skip|go|jump|move|switch|take me) (?:ahead |straight |over )?to (.+)$|'
     r'^(?:play|read)(?: me)? (.+)$',
   );
+
+  /// Questions that only the phone can answer. Better one too many than one
+  /// about your calendar that goes to Gemini.
+  static final _aboutMyDay = [
+    RegExp(
+      '^(?:and |so )?(?!how (?:do|can|should|to) )(?:$_questionWord) .*'
+      r'\b(?:my|our) (?:\w+ ){0,3}'
+      '(?:$_event|day|calendar|agenda|schedule|plans?|diary|'
+      r'morning|afternoon|evening|week|weekend)\b',
+    ),
+    RegExp(
+      '\\b(?:do i have|have i got|i have) (?:an? |any |any other |another )?'
+      '(?:$_event|anything|something|plans|time)\\b',
+    ),
+    RegExp(r'\bdo i have .*\b(?:today|tonight|tomorrow|later|next)\b'),
+    RegExp(r'\bwhat (?:else )?(?:do i have|have i got|am i doing)\b(?! to\b)'),
+    RegExp(r'\b(?:when|where) (?:do i have|am i|do i need) to be\b'),
+    RegExp(r'^am i (?:free|busy|available)\b'),
+    RegExp('^(?:any|is there an?|are there any) (?:more |other )?$_event\\b'),
+    RegExp('\\b(?:when|what|whats|where|who)\\b.* next $_event\\b'),
+    RegExp(
+      r'^(?:(?:whats|what is|hows|how is|tell me|play|read|what will|how will) )?'
+      r'(?:todays )?weather(?: be| forecast| like| today| tonight| outside|'
+      r' this \w+)*$',
+    ),
+    RegExp(
+      r'^(?:will|is) it (?:going to |gonna |be )*'
+      r'(?:rain|raining|hot|cold|warm|sunny)(?: today| tonight| outside|'
+      r' this \w+)*$',
+    ),
+    RegExp(
+      r'^(?:do|will|should) i (?:need|take|bring) (?:an? |my )?umbrella\b',
+    ),
+  ];
+  static const _questionWord =
+      'what|whats|when|whens|where|wheres|who|whos|how|hows|do|does|did|am|is|'
+      'are|have|tell|show|read|play|any|which|will|give|check|list';
+  static const _event =
+      '(?:meetings?|appointments?|events?|calls?|interviews?|reminders?)';
+
   static final _skipOver = RegExp(r'^skip (.+)$');
   static const _thisSection = {
     ...{'next section', 'skip section', 'skip this section'},
@@ -136,7 +176,9 @@ class CommandRules {
         when current != null && findSection(match[1]!, sections) == current) {
       return _after(current, sections);
     }
-    return null;
+    return _aboutMyDay.any((question) => question.hasMatch(said))
+        ? const Command(CommandKind.myDay)
+        : null;
   }
 
   /// The section that [words] are about, or null if none or several are.

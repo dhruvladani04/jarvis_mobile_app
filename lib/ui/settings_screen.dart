@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/jarvis_channel.dart';
 import 'check_log.dart';
 import 'city_section.dart';
+import 'gemini_section.dart';
 import 'schedule_section.dart';
 import 'setup_screen.dart';
 import 'status_loader.dart';
@@ -30,6 +31,7 @@ class _SettingsScreenState extends State<SettingsScreen> with StatusLoader {
         ScheduleSection(jarvis: jarvis, status: status, run: run),
         VoicePicker(jarvis: jarvis),
         CitySection(jarvis: jarvis, status: status, open: open),
+        GeminiSection(jarvis: jarvis, status: status, open: open),
         CheckLog(jarvis: jarvis, status: status),
         ListTile(
           title: const Text('Phone setup'),

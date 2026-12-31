@@ -38,7 +38,8 @@ fun alarmAudio(contentType: Int): AudioAttributes = AudioAttributes.Builder()
 /**
  * Plays a chime, then speaks a list of sentences on the alarm volume, with Pause and Stop
  * on the lock screen. The sentences come with the alarm, or from the saved script. It also
- * carries out the checks of a schedule, which stay silent unless there is something to say.
+ * carries out the checks of a schedule, which stay silent unless there is something to say, and
+ * says answers from the app. A brief waits, paused, while an answer is spoken.
  *
  * Everything runs on the main thread; speech callbacks are posted there first.
  */
@@ -50,6 +51,7 @@ class JarvisSessionService : Service() {
         const val ACTION_TEST_CHECK = "dev.dhruv.jarvis.TEST_CHECK"
         private const val ACTION_PLAY_BRIEF = "dev.dhruv.jarvis.PLAY_BRIEF"
         private const val ACTION_PLAY_DAY = "dev.dhruv.jarvis.PLAY_DAY"
+        private const val ACTION_SAY = "dev.dhruv.jarvis.SAY"
         const val EXTRA_SENTENCES = "sentences"
         const val EXTRA_SCHEDULED_AT = "scheduledAt"
         private const val EXTRA_IS_TEST = "isTest"
@@ -87,11 +89,15 @@ class JarvisSessionService : Service() {
             }
 
         /** The number of the news story being read, or null outside a story. */
-        val story: Int? get() = running?.run { lines.getOrNull(index)?.story }
+        val story: Int? get() = running?.place?.run { lines.getOrNull(index)?.story }
 
         /** The sections of what is being read, in order. */
         val sections: List<String>
-            get() = running?.lines.orEmpty().map { it.section }.filter { it.isNotEmpty() }.distinct()
+            get() = running?.place?.lines.orEmpty()
+                .map { it.section }.filter { it.isNotEmpty() }.distinct()
+
+        /** True while an answer is spoken, or paused halfway. */
+        val answering: Boolean get() = running?.run { active && (waiting != null || isAnswer) } ?: false
 
         /** The service while it exists, for the app's own screens. */
         private var running: JarvisSessionService? = null
@@ -109,12 +115,30 @@ class JarvisSessionService : Service() {
         /** Reads the saved script aloud. Call it while the app is on screen. */
         fun playBrief(context: Context) = play(context, ACTION_PLAY_BRIEF)
 
-        /** Reads the saved day briefing aloud. Call it while the app is on screen. */
-        fun playDay(context: Context) = play(context, ACTION_PLAY_DAY)
+        /**
+         * Reads the saved day briefing aloud. Call it while the app is on screen. False if JARVIS is
+         * getting the news.
+         */
+        fun playDay(context: Context): Boolean = speakUp(
+            { startDay() }, { play(context, ACTION_PLAY_DAY) }
+        )
 
-        private fun play(context: Context, action: String) {
+        /** Says an answer, on the same terms as [playDay]. */
+        fun say(context: Context, sentences: List<String>): Boolean = speakUp(
+            { say(sentences.map { ScriptLine(it) }) },
+            { play(context, ACTION_SAY) { putExtra(EXTRA_SENTENCES, ArrayList(sentences)) } }
+        )
+
+        private fun speakUp(inSession: JarvisSessionService.() -> Unit, start: () -> Unit): Boolean {
+            if (state == State.PREPARING) return false
+            val session = running?.takeIf { it.active }
+            if (session != null) session.inSession() else start()
+            return true
+        }
+
+        private fun play(context: Context, action: String, extras: Intent.() -> Unit = {}) {
             context.startForegroundService(
-                Intent(context, JarvisSessionService::class.java).setAction(action)
+                Intent(context, JarvisSessionService::class.java).setAction(action).apply(extras)
             )
             state = State.SPEAKING // So a quick second tap is already refused.
         }
@@ -136,8 +160,19 @@ class JarvisSessionService : Service() {
             .apply { setReferenceCounted(false) }
     }
 
+    private class Place(val lines: List<ScriptLine>, val index: Int)
+
     private var lines: List<ScriptLine> = emptyList()
     private var index = 0
+
+    /** Where the brief goes on after the answer that is being spoken, or null without one. */
+    private var waiting: Place? = null
+
+    /** Where the brief is, also during an answer. */
+    private val place get() = waiting ?: Place(lines, index)
+
+    /** True for a session that only says an answer. */
+    private var isAnswer = false
     private var active = false
     private var isBrief = false
     private var fromAlarm = false
@@ -193,7 +228,10 @@ class JarvisSessionService : Service() {
             action == ACTION_CHECK -> startCheck(intent, isTest = false)
             action == ACTION_TEST_CHECK -> startCheck(intent, isTest = true)
             action == ACTION_PLAY_BRIEF -> if (!active) startBrief(intent)
-            action == ACTION_PLAY_DAY -> if (!active) startDay()
+            action == ACTION_PLAY_DAY -> startDay()
+            action == ACTION_SAY -> say(
+                intent.getStringArrayListExtra(EXTRA_SENTENCES).orEmpty().map { ScriptLine(it) }
+            )
             !active -> stopSelf()
             action == ACTION_PAUSE -> pause(byFocusLoss = false)
             action == ACTION_RESUME -> resume()
@@ -358,10 +396,42 @@ class JarvisSessionService : Service() {
         speakBrief()
     }
 
+    /** On its own, or while a brief waits. */
     private fun startDay() {
+        Log.i(TAG, "My day")
+        val day = try {
+            BriefScript.load(filesDir, "day.json")
+        } catch (e: BriefScript.Unusable) {
+            // Never at the cost of a brief that waits.
+            if (active) return say(listOf(ScriptLine(e.message)))
+            openSession(brief = false, alarm = false)
+            return fail(e.message)
+        }
+        say(day)
+    }
+
+    private fun say(answer: List<ScriptLine>) {
+        if (answer.isEmpty()) return
+        if (active) {
+            // Only a brief is worth going back to. A newer answer replaces an older one.
+            if (isBrief && waiting == null) waiting = place
+            Log.i(TAG, "Answering, brief waits: ${waiting != null}")
+            lines = answer
+            return goTo(0)
+        }
         openSession(brief = false, alarm = false)
-        Log.i(TAG, "Session started by My day")
-        speakScript("day.json")
+        isAnswer = true
+        chimeDone = true // You are already listening.
+        Log.i(TAG, "Session started by an answer")
+        speak(answer)
+    }
+
+    /** The answer is over, so the brief is back, paused until you want it to go on. */
+    private fun backToBrief(brief: Place) {
+        lines = brief.lines
+        index = brief.index
+        waiting = null
+        pause(byFocusLoss = false)
     }
 
     private fun speakBrief() {
@@ -390,6 +460,8 @@ class JarvisSessionService : Service() {
         this.quiet = quiet
         showsAlarm = false
         lines = emptyList()
+        waiting = null
+        isAnswer = false
         check = null
         announcedBy = null
         buildTime = null
@@ -419,7 +491,7 @@ class JarvisSessionService : Service() {
         wakeLock.acquire(WAKE_LOCK_LIMIT_MS) // Starts the limit again after a slow download.
         requestFocus()
         startSpeechEngine()
-        playChime()
+        if (!chimeDone) playChime()
     }
 
     private fun obey(command: String, section: String?): Boolean {
@@ -429,6 +501,8 @@ class JarvisSessionService : Service() {
         }
         if (state == State.PREPARING) return false // Nothing is being read yet.
         Log.i(TAG, "Command: $command")
+        // These are about the brief, so they end the answer. Repeat says the answer again.
+        waiting?.takeIf { command == "next" || command == "skipTo" }?.let(::backToBrief)
         when (command) {
             "pause" -> pause(byFocusLoss = false)
             "resume" -> resume()
@@ -669,6 +743,7 @@ class JarvisSessionService : Service() {
         val engine = tts ?: return
         if (!active || paused || !chimeDone || !speechReady) return
         if (index >= lines.size) {
+            waiting?.let { return backToBrief(it) }
             return finish(
                 if (chosenVoiceMissing) "Finished, but your chosen voice is missing" else "Finished"
             )
@@ -676,7 +751,7 @@ class JarvisSessionService : Service() {
 
         armWatchdog(SENTENCE_LIMIT_MS, "The speech engine stopped responding.")
         Log.i(TAG, "Speaking sentence ${index + 1} of ${lines.size}")
-        section = lines[index].section.ifEmpty { null }
+        if (waiting == null) section = lines[index].section.ifEmpty { null }
         val queued = engine.speak(
             lines[index].text, TextToSpeech.QUEUE_FLUSH, null, "$generation:$index"
         )

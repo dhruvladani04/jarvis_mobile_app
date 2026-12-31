@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and older. The Gemini key and the briefs, which hold calendar events, stay here. -->
+<full-backup-content>
+    <exclude domain="sharedpref" path="gemini.xml"/>
+    <exclude domain="file" path="brief/"/>
+    <exclude domain="file" path="gemini-key.txt"/>
+</full-backup-content>

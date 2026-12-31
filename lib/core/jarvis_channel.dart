@@ -26,6 +26,8 @@ class JarvisStatus {
     this.section,
     this.story,
     this.sections = const [],
+    this.answering = false,
+    this.geminiKeySaved = false,
     this.lastBriefResult,
     this.morningOn = false,
     required this.firstCheck,
@@ -68,6 +70,8 @@ class JarvisStatus {
       section: map['section'] as String?,
       story: map['story'] as int?,
       sections: (map['sections'] as List?)?.cast<String>() ?? const [],
+      answering: map['answering'] == true,
+      geminiKeySaved: map['geminiKeySaved'] == true,
       lastBriefResult: map['lastBriefResult'] as String?,
       morningOn: map['morningOn'] == true,
       firstCheck: map['firstCheck']! as String,
@@ -113,6 +117,10 @@ class JarvisStatus {
 
   /// All sections of what is being read, in order.
   final List<String> sections;
+
+  /// An answer is being spoken. A brief may be waiting behind it.
+  final bool answering;
+  final bool geminiKeySaved;
   final String? lastBriefResult;
   final bool morningOn;
 
@@ -274,8 +282,21 @@ class JarvisChannel {
       }) ??
       false;
 
-  /// Reads the saved day briefing aloud.
+  /// Reads the saved day briefing aloud. A brief that is being read waits, and
+  /// is paused afterwards.
   Future<void> playDay() => channel.invokeMethod('playDay');
+
+  /// Says an answer, on the same terms as [playDay].
+  Future<void> say(List<String> sentences) =>
+      channel.invokeMethod('say', sentences);
+
+  /// Only for asking Gemini. Never show or log it.
+  Future<String?> getGeminiKey() => channel.invokeMethod('getGeminiKey');
+
+  Future<void> saveGeminiKey(String key) =>
+      channel.invokeMethod('saveGeminiKey', key);
+
+  Future<void> removeGeminiKey() => channel.invokeMethod('removeGeminiKey');
 
   Future<City?> getCity() async =>
       switch (await channel.invokeMapMethod<String, String>('getCity')) {

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12 and later. The Gemini key and the briefs, which hold calendar events, stay here. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="sharedpref" path="gemini.xml"/>
+        <exclude domain="file" path="brief/"/>
+        <exclude domain="file" path="gemini-key.txt"/>
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="gemini.xml"/>
+        <exclude domain="file" path="brief/"/>
+        <exclude domain="file" path="gemini-key.txt"/>
+    </device-transfer>
+</data-extraction-rules>

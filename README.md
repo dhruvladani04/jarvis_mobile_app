@@ -2,7 +2,7 @@
 
 A personal Android assistant that reads the news aloud every morning, at 9:30 unless you choose another time, even when the phone is locked and the app is closed.
 
-Flutter builds the screens and the text. A small Kotlin layer handles everything that has to work while Flutter isn't running: alarms, speech and restarts. There is no backend and no account. Speech is generated on the phone.
+Flutter builds the screens and the text. A small Kotlin layer handles everything that has to work while Flutter isn't running: alarms, speech and restarts. There is no backend and no account. Speech is generated on the phone. Questions are optional: they go to Google's Gemini, with a key of your own.
 
 ![Platform](https://img.shields.io/badge/platform-Android%208.0%2B-3DDC84)
 ![Flutter](https://img.shields.io/badge/Flutter-3.50-02569B)
@@ -23,6 +23,7 @@ Flutter builds the screens and the text. A small Kotlin layer handles everything
 - **Morning brief.** Plays a chime, then reads the top three stories from each section of the day's [news digest](https://github.com/dhruvladani04/news-digest). It takes about 3 to 5 minutes. Only one story about each topic is read, so one big event can't fill a section.
 - **Your day.** After the news come today's weather for the city you choose, and what is left in the phone's calendar. **My day** plays that part alone. Both are optional.
 - **Voice controls.** Tap the microphone or type: next, repeat, pause, continue, stop, skip to a section, play the news or my day. JARVIS pauses, listens once and does it. These work without internet, apart from the phone's own speech recognition, which may need it.
+- **Questions.** Anything that isn't a command goes to Gemini, and JARVIS says and shows the answer in one to three sentences. A brief stays paused until you continue it. Questions about your day, your calendar or today's weather are answered on the phone instead.
 - **Keeps checking.** If the digest is late, JARVIS says so once and checks again every 15 minutes for four and a half hours, until 2:00 PM by default.
 - **Doesn't interrupt the day.** News that arrives more than an hour after the first check shows a quiet "tap to play" notification instead of speaking.
 - **Your time and days.** The first check can be any time from 5:00 AM to 6:00 PM, India time, on the weekdays you pick. The other limits move with it.
@@ -133,6 +134,12 @@ You can skip any of it. The home screen keeps a warning while notifications, exa
 
 Then turn on **Morning brief**. To try it, open **Settings > Testing > Test schedule**, start it and lock the phone. The first check fires in two minutes.
 
+### Ask questions
+
+This part needs a Gemini API key. Make one at [Google AI Studio](https://aistudio.google.com/apikeys), in a project **without billing**, so it can't cost anything. Paste it in **Settings > Gemini**, tap **Save** and then **Test**.
+
+On the free tier, Google may use what you ask to improve its products. A question goes out with the last six questions and answers, the date and the headlines of the brief. Your calendar never does. JARVIS doesn't search the web, so it says when it can't look something up.
+
 ## Project structure
 
 ```text
@@ -148,6 +155,8 @@ lib/
     command_rules.dart       Finds a command in plain words, without internet
     microphone.dart          Listens once, with the phone's speech recognition
     assistant.dart           Acts on what you say or type
+    ask_jarvis.dart          Builds a question for Gemini and remembers six turns
+    gemini_client.dart       Calls Gemini, and the only place with the model's name
   skills/day/
     weather_client.dart      City search and today's weather from Open-Meteo
     day_briefing_skill.dart  Turns the weather and events into sentences
@@ -163,6 +172,7 @@ lib/
     schedule_section.dart    First check time and days
     voice_picker.dart        Voices, with samples
     city_section.dart        The city for the weather
+    gemini_section.dart      Saves, tests and removes the Gemini key
     check_log.dart           The last 14 days
     testing_section.dart     Test schedule and test alarms
     setup_screen.dart        What the phone has to allow
@@ -184,6 +194,7 @@ android/app/src/main/kotlin/dev/dhruv/jarvis/
   DayEvents.kt               What is left of today (no Android code)
   CalendarReader.kt          Reads the phone's calendar
   CityStore.kt               The chosen city
+  GeminiKeyStore.kt          The Gemini key, encrypted with the Android Keystore
   CheckLog.kt                14-day history
   VoiceCatalog.kt            Lists voices and plays samples
   VoiceStore.kt              The chosen voice
@@ -206,7 +217,11 @@ android/app/src/main/kotlin/dev/dhruv/jarvis/
 
 **The microphone belongs to the app's screen.** JARVIS listens once per tap and only while the app is open. The service and the background engine can't listen at all: the engine runs without plugins.
 
-**The calendar stays on the phone.** Kotlin reads the events and Dart puts them in the script, which is private to the app. Titles are only ever spoken: they never go into a log, a notification or the lock screen.
+**The calendar stays on the phone.** Kotlin reads the events and Dart puts them in the script, which is private to the app. Titles are only ever spoken: they never go into a log, a notification or the lock screen. Gemini only gets lines of the news, which are the ones with a story number, and a test proves that an event title never gets into a request.
+
+**The Gemini key.** It is encrypted with a key that the Android Keystore never gives out, sent in a header and never in an address, and never shown or logged. The key and the briefs are left out of Android backups. The morning brief never uses Gemini.
+
+**An answer goes in between.** While JARVIS answers, the service keeps the brief's place. Afterwards the brief is paused again, and the pause ends after 30 minutes like any other.
 
 **A native alarm screen.** `AlarmActivity` is plain Android views, so it opens at once and needs no Flutter engine. JARVIS asks for it only when the phone is locked or its screen is off. While you're using the phone, you get a normal pop-up notification.
 
@@ -225,7 +240,7 @@ android/app/src/main/kotlin/dev/dhruv/jarvis/
 | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK` | Speaking with the app closed |
 | `WAKE_LOCK` | Keeps the processor awake while speaking |
 | `RECEIVE_BOOT_COMPLETED` | Sets the next check again after a restart |
-| `INTERNET` | Downloads the digest and the weather |
+| `INTERNET` | Downloads the digest and the weather, and asks Gemini |
 | `RECORD_AUDIO` | The microphone button. Asked for at the first tap |
 | `READ_CALENDAR` | Today's events in the day briefing. Optional |
 
@@ -244,6 +259,7 @@ android/app/src/main/kotlin/dev/dhruv/jarvis/
 | A phone doesn't have one of the settings pages | Opens the app's own settings page |
 | You change the time after today's brief played | Says so, and starts the new time on the next chosen day |
 | There is no speech recognition, or the microphone isn't allowed | Says so on the screen. The text box does the same |
+| Gemini has no key, no internet, no free questions left or no answer, or takes longer than 20 seconds | Says which in one sentence. A server error is tried once more |
 | The chosen voice was removed | Uses the default voice and says so in the notification |
 | The speech engine hangs | Stops after a time limit and shows a notification |
 | A call takes the audio | Pauses, then resumes after the call |
@@ -286,6 +302,7 @@ Alarms, speech, restarts and the full-screen alarm need a device or emulator. **
 | Stories per section | `storiesPerSection` in `lib/skills/news/news_script.dart` |
 | Time and days of the checks | The Settings screen. The defaults and limits are in `BriefSchedule.kt` |
 | How often and how long to check | `DayChecks` in `BriefSchedule.kt` |
+| The Gemini model | `model` in `lib/core/gemini_client.dart` |
 | The news source | The addresses in both `digest_client.dart` and `NewsChecker.kt` |
 
 A news source has to be a JSON file in this shape, with `date` as today's date in India:

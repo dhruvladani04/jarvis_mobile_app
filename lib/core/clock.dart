@@ -1,5 +1,9 @@
 const _days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
+/// The time in India, whatever the phone's time zone. India has no summer time.
+DateTime india(DateTime t) =>
+    t.toUtc().add(const Duration(hours: 5, minutes: 30));
+
 /// 09:30:05
 String clock(DateTime t) =>
     [t.hour, t.minute, t.second].map((n) => '$n'.padLeft(2, '0')).join(':');
