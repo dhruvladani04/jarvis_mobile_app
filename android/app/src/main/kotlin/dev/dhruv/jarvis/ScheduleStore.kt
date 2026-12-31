@@ -47,6 +47,9 @@ class ScheduleStore private constructor(private val context: Context, val isTest
             setNextAlarm(Instant.now())
         }
 
+    /** The first check if this schedule were saved now. */
+    fun preview(schedule: BriefSchedule): Instant? = schedule.nextAfter(Instant.now(), doneOn())
+
     fun turnOn() {
         prefs.edit().putBoolean("on", true).apply()
         setNextAlarm(Instant.now())

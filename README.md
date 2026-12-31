@@ -25,6 +25,7 @@ Flutter builds the screens and the text. A small Kotlin layer handles everything
 - **Voice controls.** Tap the microphone or type: next, repeat, pause, continue, stop, skip to a section, play the news or my day. JARVIS pauses, listens once and does it. These work without internet, apart from the phone's own speech recognition, which may need it.
 - **Questions.** Anything that isn't a command goes to Gemini, and JARVIS says and shows the answer in one to three sentences. A brief stays paused until you continue it. Questions about your day, your calendar or today's weather are answered on the phone instead.
 - **Tell me more.** Tap the button or ask, also for a story by its number. Gemini reads the page of the story and explains it in three or four sentences. If it couldn't open the page, JARVIS says that it only has the headline and summary. You can ask follow-up questions.
+- **In your own words.** With a Gemini key, "I'm bored of the markets" works too, and so does "start at 8 tomorrow" or "no news on Sundays". JARVIS says a new schedule back and saves it only after you say or tap yes.
 - **Keeps checking.** If the digest is late, JARVIS says so once and checks again every 15 minutes for four and a half hours, until 2:00 PM by default.
 - **Doesn't interrupt the day.** News that arrives more than an hour after the first check shows a quiet "tap to play" notification instead of speaking.
 - **Your time and days.** The first check can be any time from 5:00 AM to 6:00 PM, India time, on the weekdays you pick. The other limits move with it.
@@ -139,7 +140,7 @@ Then turn on **Morning brief**. To try it, open **Settings > Testing > Test sche
 
 This part needs a Gemini API key. Make one at [Google AI Studio](https://aistudio.google.com/apikeys), in a project **without billing**, so it can't cost anything. Paste it in **Settings > Gemini**, tap **Save** and then **Test**.
 
-On the free tier, Google may use what you ask to improve its products. A question goes out with the last six questions and answers, the date and the headlines of the brief. Your calendar never does. JARVIS doesn't search the web, so it says when it can't look something up.
+On the free tier, Google may use what you ask to improve its products. A question goes out with the last six questions and answers, the date, the headlines of the brief, where you are in it, and its time and days. Your calendar never does. JARVIS doesn't search the web, so it says when it can't look something up.
 
 ## Project structure
 
@@ -156,7 +157,7 @@ lib/
     command_rules.dart       Finds a command in plain words, without internet
     microphone.dart          Listens once, with the phone's speech recognition
     assistant.dart           Acts on what you say or type
-    ask_jarvis.dart          Builds a question for Gemini and remembers six turns
+    ask_jarvis.dart          Asks Gemini, checks what it suggests and remembers six turns
     gemini_client.dart       Calls Gemini, and the only place with the model's name
   skills/day/
     weather_client.dart      City search and today's weather from Open-Meteo
@@ -224,6 +225,8 @@ android/app/src/main/kotlin/dev/dhruv/jarvis/
 
 **The Gemini key.** It is encrypted with a key that the Android Keystore never gives out, sent in a header and never in an address, and never shown or logged. The key and the briefs are left out of Android backups. The morning brief never uses Gemini.
 
+**Gemini suggests, Dart decides.** One call gives either an action from a fixed list or an answer, in a JSON schema. Dart checks every value before anything happens, and asks again if something doesn't fit. The plain commands are matched first, so they never need a key or a call. A yes is understood on the phone, so Gemini can't confirm its own suggestion. Kotlin applies the limits of the schedule and works out the day it starts.
+
 **An answer goes in between.** While JARVIS answers, the service keeps the brief's place. Afterwards the brief is paused again, and the pause ends after 30 minutes like any other.
 
 **A native alarm screen.** `AlarmActivity` is plain Android views, so it opens at once and needs no Flutter engine. JARVIS asks for it only when the phone is locked or its screen is off. While you're using the phone, you get a normal pop-up notification.
@@ -263,6 +266,8 @@ android/app/src/main/kotlin/dev/dhruv/jarvis/
 | You change the time after today's brief played | Says so, and starts the new time on the next chosen day |
 | There is no speech recognition, or the microphone isn't allowed | Says so on the screen. The text box does the same |
 | Gemini has no key, no internet, no free questions left or no answer, or takes longer than 20 seconds | Says which in one sentence. A server error is tried once more |
+| Gemini suggests something that JARVIS can't do | Does nothing and asks you to say it in another way |
+| You want another time for one day only | Says that it can only change the schedule for every week |
 | The chosen voice was removed | Uses the default voice and says so in the notification |
 | The speech engine hangs | Stops after a time limit and shows a notification |
 | A call takes the audio | Pauses, then resumes after the call |
@@ -281,7 +286,7 @@ adb logcat -s JARVIS
 ## Testing
 
 ```bash
-flutter test       # Skills, script cleaning, commands, storage and screens
+flutter test       # Skills, script cleaning, commands, questions, storage and screens
 dart analyze
 ```
 
@@ -362,6 +367,9 @@ Register it in `main()`, and give it a button or another trigger. `DayBriefingSk
 - [x] News brief with Play now
 - [x] Voice picker, background build and 9:30 schedule
 - [x] Settings screen, phone setup and full-screen alarm
-- [ ] Phone tests: the overnight schedule, the setup and the full-screen alarm have only been tested on an emulator so far
+- [x] Day briefing with the weather and the calendar
+- [x] Voice controls and a text box
+- [x] Questions, **Tell me more** and your own words, with Gemini. Tested with made-up replies, not yet with a real key
+- [ ] Phone tests: the overnight schedule, the setup and the full-screen alarm have only been tested on an emulator so far. Real speech through the microphone hasn't been tested at all
 
 Ideas for later: a market brief.

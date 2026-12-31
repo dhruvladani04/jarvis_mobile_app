@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jarvis/core/command_rules.dart';
+import 'package:jarvis/core/gemini_client.dart';
 import 'package:jarvis/core/jarvis_channel.dart';
 import 'package:jarvis/core/microphone.dart';
 import 'package:jarvis/core/script_store.dart';
@@ -45,6 +46,23 @@ class FakeSkill implements Skill {
       const Script(date: '', generatedAt: '', segments: []);
 }
 
+/// Always wants the brief at 8:00.
+class FakeGemini extends GeminiClient {
+  @override
+  Future<GeminiReply> generate({
+    required String key,
+    required String instructions,
+    required List<Map<String, Object>> contents,
+    bool readPages = false,
+    Map<String, Object>? schema,
+    Duration spent = Duration.zero,
+  }) async => (
+    text: '{"action": "set_schedule", "time": "08:00"}',
+    triedPage: false,
+    readPage: false,
+  );
+}
+
 class FakeStore extends ScriptStore {
   @override
   Future<void> save(Script script) async {}
@@ -64,8 +82,10 @@ void main() {
   late String session;
   late List<String> done;
   late FakeMicrophone microphone;
+  String? key;
 
   setUp(() {
+    key = null;
     session = 'speaking';
     done = [];
     microphone = FakeMicrophone();
@@ -99,6 +119,12 @@ void main() {
             _ => 'speaking',
           };
           return true;
+        case 'getGeminiKey':
+          return key;
+        case 'previewSchedule':
+          return DateTime.now().millisecondsSinceEpoch;
+        case 'saveSchedule':
+          done.add('${call.arguments}');
         case 'getFilesDir':
           return 'there/is/no/such/folder';
         case 'playNow' || 'playDay' || 'say':
@@ -119,6 +145,7 @@ void main() {
           ]),
           store: FakeStore(),
           microphone: microphone,
+          gemini: FakeGemini(),
         ),
       ),
     );
@@ -176,6 +203,31 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
     expect(find.text('Tell me more'), findsNothing);
+  });
+
+  testWidgets('a new time is only saved after a tap on yes', (tester) async {
+    key = 'key';
+    await open(tester);
+    expect(find.text('Yes'), findsNothing);
+    await type(tester, 'start at 8 tomorrow');
+    expect(
+      find.textContaining(
+        'Every day at 8:00 AM, starting today. Should I save it?',
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('No'));
+    await tester.pumpAndSettle();
+    expect(find.text('Yes'), findsNothing);
+    expect(done.where((d) => d.contains('08:00')), isEmpty);
+
+    await type(tester, 'start at 8 tomorrow');
+    await tester.tap(find.text('Yes'));
+    await tester.pumpAndSettle();
+    expect(done.where((d) => d.contains('08:00')), [
+      '{firstCheck: 08:00, days: [1, 2, 3, 4, 5, 6, 7]}',
+    ]);
+    expect(find.text('Yes'), findsNothing);
   });
 
   testWidgets('the microphone pauses, listens once and does the same', (

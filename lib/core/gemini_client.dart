@@ -41,12 +41,15 @@ class GeminiClient {
   final Duration wait;
 
   /// The answer to [contents], or a [GeminiException]. With [readPages], Gemini
-  /// can open the web addresses in [contents].
+  /// can open the web addresses in [contents]. With [schema], the answer is JSON
+  /// in that shape. [spent] is the part of [limit] that is already gone.
   Future<GeminiReply> generate({
     required String key,
     required String instructions,
     required List<Map<String, Object>> contents,
     bool readPages = false,
+    Map<String, Object>? schema,
+    Duration spent = Duration.zero,
   }) async {
     final body = jsonEncode({
       'systemInstruction': {
@@ -59,11 +62,17 @@ class GeminiClient {
         'tools': [
           {'url_context': <String, Object>{}},
         ],
-      'generationConfig': {'maxOutputTokens': 500},
+      'generationConfig': {
+        'maxOutputTokens': 500,
+        if (schema != null)
+          'responseFormat': {
+            'text': {'mimeType': 'APPLICATION_JSON', 'schema': schema},
+          },
+      },
     });
     final http.Response response;
     try {
-      response = await _post(key, body).timeout(limit);
+      response = await _post(key, body).timeout(limit - spent);
     } on TimeoutException {
       throw const GeminiException(
         'Gemini took too long to answer. Please try again.',

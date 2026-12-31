@@ -222,9 +222,11 @@ class CommandRules {
       if (story != null) return Command(CommandKind.tellMore, story: story);
     }
     // Only the section being read can be skipped.
-    if (_skipOver.firstMatch(said) case final match?
-        when current != null && findSection(match[1]!, sections) == current) {
-      return _after(current, sections);
+    if (_skipOver.firstMatch(said) case final match?) {
+      final section = findSection(match[1]!, sections);
+      if (section != null && section == current) {
+        return _after(current, sections);
+      }
     }
     return _aboutMyDay.any((question) => question.hasMatch(said))
         ? const Command(CommandKind.myDay)
@@ -240,6 +242,39 @@ class CommandRules {
     final number = _numbers.indexOf(word) + 1;
     return number > 0 ? number : _soundsLike[word] ?? int.tryParse(word);
   }
+
+  static const _yes = {
+    ...{'yes', 'yes please', 'yeah', 'yep', 'yup', 'sure', 'ok', 'okay'},
+    ...{
+      'yes save it',
+      'save it',
+      'save',
+      'please save it',
+      'do it',
+      'go ahead',
+    },
+    ...{'yes do it', 'yes go ahead', 'yes you should', 'correct', 'right'},
+    ...{'thats right', 'yes thats right', 'of course', 'please do'},
+  };
+  static const _no = {
+    ...{'no', 'no thanks', 'no thank you', 'nope', 'nah', 'cancel', 'dont'},
+    ...{'dont save it', 'no dont', 'no dont save it', 'never mind'},
+    ...{'nevermind', 'forget it', 'not now', 'leave it', 'no leave it'},
+  };
+
+  /// The answer to a question with only two answers, or null for anything else.
+  static bool? yesOrNo(String text) {
+    final said = _plain(text).replaceAll(RegExp(r'^jarvis | jarvis$'), '');
+    return _yes.contains(said) ? true : (_no.contains(said) ? false : null);
+  }
+
+  /// Where skipping [section] leads to. Null if it isn't the one being read, or
+  /// if nothing comes after it.
+  static Command? skipOver(
+    String section, {
+    required List<String> sections,
+    required String? current,
+  }) => section == current ? _after(current, sections) : null;
 
   /// The section that [words] are about, or null if none or several are.
   static String? findSection(String words, List<String> sections) {
@@ -260,14 +295,19 @@ class CommandRules {
         : Command(CommandKind.skipTo, section: sections[next]);
   }
 
-  /// Lower case, without punctuation, politeness and extra spaces.
-  static String _simplify(String text) => text
+  /// Lower case, without punctuation.
+  static String _plain(String text) => text
       .toLowerCase()
       .replaceAll(RegExp("['’]"), '')
       .replaceAll(RegExp(r'[^\p{L}\p{N}]+', unicode: true), ' ')
-      .replaceAll(_politeness, ' ')
-      .replaceAll(RegExp(' +'), ' ')
       .trim();
+
+  /// Also without politeness and extra spaces.
+  static String _simplify(String text) =>
+      _plain(text)
+          .replaceAll(_politeness, ' ')
+          .replaceAll(RegExp(' +'), ' ')
+          .trim();
 
   static Set<String> _words(String text) => {
     for (final word in _simplify(text).split(' '))

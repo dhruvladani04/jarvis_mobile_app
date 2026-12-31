@@ -47,6 +47,18 @@ http.Response reply(
   headers: {'content-type': 'application/json; charset=utf-8'},
 );
 
+/// What Gemini gives when it has decided to answer.
+http.Response says(String text) =>
+    reply(jsonEncode({'action': 'answer', 'text': text}));
+
+extension on AskJarvis {
+  Future<String> ask(String question) async =>
+      switch (await decide(question, await jarvis.getStatus())) {
+        Reply(:final text) => text,
+        final other => '$other',
+      };
+}
+
 class FakeJarvis extends JarvisChannel {
   FakeJarvis(this.filesDir, {this.key = fakeKey});
 
@@ -161,7 +173,7 @@ void main() {
         ],
       ),
     );
-    final answer = await asking(gemini((_) => reply('Yes.'))).ask('Is it new?');
+    final answer = await asking(gemini((_) => says('Yes.'))).ask('Is it new?');
     expect(answer, 'Yes.');
     final request = requests.single;
     expect(
@@ -180,6 +192,12 @@ void main() {
         'parts': [
           {
             'text':
+                'The morning brief is at 09:30, days 1, 2, 3, 4, 5, 6, 7.\n'
+                'A brief is being read. Sections: Tech; My day.\n'
+                'Now: Tech.',
+          },
+          {
+            'text':
                 'Headlines of the news brief of 2026-12-31:\n'
                 '1. Tech: A title.\n2. Finance: Another title.',
           },
@@ -191,7 +209,7 @@ void main() {
 
   test('keeps the last six turns, and no failed ones', () async {
     final ask = asking(
-      gemini((call) => call == 3 ? http.Response('', 429) : reply('A$call')),
+      gemini((call) => call == 3 ? http.Response('', 429) : says('A$call')),
     );
     for (var i = 1; i <= 9; i++) {
       try {
@@ -202,7 +220,7 @@ void main() {
     }
     final contents = (jsonDecode(requests.last.body) as Map)['contents'];
     expect(
-      [for (final content in contents as List) content['parts'][0]['text']],
+      [for (final content in contents as List) content['parts'].last['text']],
       [
         for (final i in [2, 4, 5, 6, 7, 8]) ...['Q$i', 'A$i'],
         'Q9',
@@ -254,7 +272,7 @@ void main() {
   test('tries a server error once more, and a 429 never', () async {
     expect(
       await failure(
-        gemini((call) => call == 1 ? http.Response('', 500) : reply('Hi.')),
+        gemini((call) => call == 1 ? http.Response('', 500) : says('Hi.')),
       ),
       'answered: Hi.',
     );
@@ -273,12 +291,10 @@ void main() {
       ),
       'Answer Two things: a link snake_case',
     );
-    expect(
-      await failure(
-        gemini((_) => reply('One. Two is cut', reason: 'MAX_TOKENS')),
-      ),
-      'answered: One.',
-    );
+    final cut = await gemini(
+      (_) => reply('One. Two is cut', reason: 'MAX_TOKENS'),
+    ).generate(key: fakeKey, instructions: '', contents: []);
+    expect(cut.text, 'One.');
     expect(AskJarvis.sentences('One. “Two?” Three costs 3.5 dollars.'), [
       ...['One.', '“Two?”', 'Three costs 3.5 dollars.'],
     ]);
@@ -286,7 +302,7 @@ void main() {
 
   test('an answer is spoken and shown, and so is a failure', () async {
     final jarvisAnswers = assistant(
-      gemini((call) => call == 1 ? reply('One. Two.') : http.Response('', 429)),
+      gemini((call) => call == 1 ? says('One. Two.') : http.Response('', 429)),
     );
     expect(await jarvisAnswers.act('Why is the sky blue?'), 'One. Two.');
     expect(jarvis.said, ['One.', 'Two.']);
@@ -325,7 +341,7 @@ void main() {
     final saved = await File('${dir.path}/brief/script.json').readAsString();
     expect(saved, contains(secret));
 
-    final jarvisAnswers = assistant(gemini((_) => reply('No idea.')));
+    final jarvisAnswers = assistant(gemini((_) => says('No idea.')));
     for (final question in [
       ...["What's on my calendar?", 'When is my next meeting?'],
       ...['When is my dentist appointment?', 'Do I have any calls tonight?'],
@@ -470,22 +486,31 @@ void main() {
 
     test('follow-up questions are about the same story, for a while', () async {
       jarvis.story = 1;
+      final aboutIt = reply('{"action": "story_question"}');
       final ask = asking(
         gemini(
           (call) => switch (call) {
             1 => reply('It explains.', pages: ['SUCCESS']),
-            3 => reply('Perhaps.', pages: ['ERROR']),
-            _ => reply('Yes.'),
+            2 || 4 => aboutIt,
+            3 => reply('Yes.', pages: ['SUCCESS']),
+            5 => reply('Perhaps.', pages: ['ERROR']),
+            _ => says('Something.'),
           },
         ),
       );
       await ask.tellMore(1);
       expect(await ask.ask('Who said that?'), 'Yes.');
-      final contents = (jsonDecode(requests.last.body) as Map)['contents'];
+      // The first call chooses and can't read pages. The second reads the page
+      // and can't choose.
+      expect(requests[1].body, contains('story_question'));
+      expect(requests[1].body, isNot(contains('url_context')));
+      expect(requests[1].body, isNot(contains('example.com/a')));
+      expect(requests[2].body, contains('url_context'));
+      expect(requests[2].body, isNot(contains('set_schedule')));
+      final contents = (jsonDecode(requests[2].body) as Map)['contents'];
       expect(contents[0]['parts'][0]['text'], contains('“A title”'));
       expect(contents[1]['parts'][0]['text'], 'It explains.');
       expect(contents[2]['parts'][0]['text'], contains('example.com/a'));
-      expect(requests.last.body, contains('url_context'));
       expect(
         await ask.ask('And why?'),
         'I only have the headline and summary. Perhaps.',
@@ -493,11 +518,10 @@ void main() {
       for (var i = 0; i < 4; i++) {
         await ask.ask('Something else');
       }
-      expect(requests.last.body, contains('example.com/a'));
+      expect(requests.last.body, contains('just talking about: A title'));
       await ask.ask('Something else');
-      expect(requests.last.body, isNot(contains('example.com/a')));
-      expect(requests.last.body, isNot(contains('url_context')));
-      expect(requests.last.body, contains('Headlines of the news brief'));
+      expect(requests.last.body, isNot(contains('just talking about: A')));
+      expect(requests.last.body, isNot(contains('"story_question"')));
     });
   });
 

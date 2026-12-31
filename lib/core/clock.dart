@@ -29,3 +29,39 @@ String amPm(String time) {
   final h = int.parse(hour);
   return '${h % 12 == 0 ? 12 : h % 12}:$minute ${h < 12 ? 'AM' : 'PM'}';
 }
+
+/// 'Every day except Sunday', for the weekdays in [days].
+String daysInWords(List<int> days) {
+  const names = [
+    ...['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
+    ...['Saturday', 'Sunday'],
+  ];
+  final chosen = [
+    for (var day = 1; day <= 7; day++)
+      if (days.contains(day)) names[day - 1],
+  ];
+  return switch (chosen) {
+    _ when chosen.length == 7 => 'Every day',
+    _ when chosen.length == 6 =>
+      'Every day except ${names.firstWhere((n) => !chosen.contains(n))}',
+    _ when chosen.length == 5 && chosen.last == 'Friday' => 'Monday to Friday',
+    [final only] => 'Every $only',
+    [...final first, final last] => '${first.join(', ')} and $last',
+    [] => 'Never',
+  };
+}
+
+/// 'today', 'tomorrow' or 'on Monday', in India, seen from [now].
+String startDay(DateTime start, DateTime now) {
+  DateTime date(DateTime t) {
+    final local = india(t);
+    return DateTime.utc(local.year, local.month, local.day);
+  }
+
+  final days = date(start).difference(date(now)).inDays;
+  return switch (days) {
+    0 => 'today',
+    1 => 'tomorrow',
+    _ => daysInWords([india(start).weekday]).replaceFirst('Every', 'on'),
+  };
+}

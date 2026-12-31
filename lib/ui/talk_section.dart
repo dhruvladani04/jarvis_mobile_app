@@ -139,6 +139,20 @@ class _TalkSectionState extends State<TalkSection> {
           title: Text(_message ?? 'Listening…'),
           leading: _listening ? const Icon(Icons.hearing) : null,
         ),
+      if (widget.assistant.waitsForYes && !_busy)
+        Row(
+          spacing: 8,
+          children: [
+            FilledButton(
+              onPressed: () => _send('Yes'),
+              child: const Text('Yes'),
+            ),
+            OutlinedButton(
+              onPressed: () => _send('No'),
+              child: const Text('No'),
+            ),
+          ],
+        ),
     ],
   );
 }

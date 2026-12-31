@@ -247,6 +247,16 @@ class JarvisChannel {
   Future<void> saveSchedule(String firstCheck, List<int> days) => channel
       .invokeMethod('saveSchedule', {'firstCheck': firstCheck, 'days': days});
 
+  /// When the first check would be with this schedule. It has the same limits as
+  /// [saveSchedule], but changes nothing.
+  Future<DateTime> previewSchedule(String firstCheck, List<int> days) async =>
+      DateTime.fromMillisecondsSinceEpoch(
+        (await channel.invokeMethod<int>('previewSchedule', {
+          'firstCheck': firstCheck,
+          'days': days,
+        }))!,
+      );
+
   Future<void> setMorningOn(bool on) =>
       channel.invokeMethod('setMorningOn', on);
 

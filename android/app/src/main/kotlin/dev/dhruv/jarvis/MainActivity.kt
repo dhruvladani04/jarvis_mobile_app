@@ -40,16 +40,19 @@ class MainActivity : FlutterActivity() {
                             schedule(delaySeconds, null, result)
                         }
                     }
-                    "saveSchedule" -> {
+                    "previewSchedule", "saveSchedule" -> {
                         val schedule = BriefSchedule(
                             LocalTime.parse(call.argument<String>("firstCheck")),
                             call.argument<List<Int>>("days")!!.map(DayOfWeek::of).toSet()
                         )
                         val problem = schedule.problem
+                        val store = ScheduleStore.morning(this)
                         if (problem != null) {
                             result.error("bad_schedule", problem, null)
+                        } else if (call.method == "previewSchedule") {
+                            result.success(store.preview(schedule)?.toEpochMilli())
                         } else {
-                            ifAllowed(result) { ScheduleStore.morning(this).schedule = schedule }
+                            ifAllowed(result) { store.schedule = schedule }
                         }
                     }
                     "setMorningOn" -> ifAllowed(result) {

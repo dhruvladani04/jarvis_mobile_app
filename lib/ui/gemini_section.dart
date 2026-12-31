@@ -161,8 +161,8 @@ class _GeminiScreenState extends State<GeminiScreen> {
             'Make a key at aistudio.google.com, in a project without billing, '
             "so it can't cost anything. It is encrypted on this phone. "
             'Gemini gets your question, the last few questions and answers, '
-            "the date and the news headlines, but never your calendar. On "
-            'the free tier, Google may use them to improve its products.',
+            'the date, the news headlines and the time and days of your brief, '
+            'but never your calendar. On the free tier, Google may use them to improve its products.',
           ),
         ),
       ],
