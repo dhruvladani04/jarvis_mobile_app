@@ -25,6 +25,7 @@ class JarvisStatus {
     this.session = SessionState.idle,
     this.section,
     this.story,
+    this.lastStory,
     this.sections = const [],
     this.answering = false,
     this.geminiKeySaved = false,
@@ -69,6 +70,7 @@ class JarvisStatus {
           SessionState.values.asNameMap()[map['session']] ?? SessionState.idle,
       section: map['section'] as String?,
       story: map['story'] as int?,
+      lastStory: map['lastStory'] as int?,
       sections: (map['sections'] as List?)?.cast<String>() ?? const [],
       answering: map['answering'] == true,
       geminiKeySaved: map['geminiKeySaved'] == true,
@@ -114,6 +116,9 @@ class JarvisStatus {
   /// The section being read, and the number of the story in the brief.
   final String? section;
   final int? story;
+
+  /// The last story that was read, also when nothing is being read any more.
+  final int? lastStory;
 
   /// All sections of what is being read, in order.
   final List<String> sections;

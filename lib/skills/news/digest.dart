@@ -61,6 +61,7 @@ class Story {
     this.summary = '',
     this.source = '',
     this.topic = '',
+    this.links = const [],
   });
 
   factory Story._fromJson(Object? json) {
@@ -74,6 +75,12 @@ class Story {
       summary: text('summary'),
       source: text('source'),
       topic: text('topic'),
+      links: [
+        text('url'),
+        if (json['also_links'] case final List others)
+          for (final other in others)
+            if (other case {'url': final String url}) url,
+      ],
     );
   }
 
@@ -83,4 +90,22 @@ class Story {
 
   /// Shared by stories about the same event. Empty for a story on its own.
   final String topic;
+
+  /// Its own address, then those of other sources for the same story.
+  final List<String> links;
+
+  /// The first address that leads to the page itself. Google News only has
+  /// redirects, which Gemini can't follow.
+  String? get directLink {
+    for (final link in links) {
+      final uri = Uri.tryParse(link);
+      if (uri != null &&
+          (uri.isScheme('https') || uri.isScheme('http')) &&
+          uri.host.contains('.') &&
+          uri.host != 'news.google.com') {
+        return link;
+      }
+    }
+    return null;
+  }
 }

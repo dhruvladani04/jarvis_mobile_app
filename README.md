@@ -24,6 +24,7 @@ Flutter builds the screens and the text. A small Kotlin layer handles everything
 - **Your day.** After the news come today's weather for the city you choose, and what is left in the phone's calendar. **My day** plays that part alone. Both are optional.
 - **Voice controls.** Tap the microphone or type: next, repeat, pause, continue, stop, skip to a section, play the news or my day. JARVIS pauses, listens once and does it. These work without internet, apart from the phone's own speech recognition, which may need it.
 - **Questions.** Anything that isn't a command goes to Gemini, and JARVIS says and shows the answer in one to three sentences. A brief stays paused until you continue it. Questions about your day, your calendar or today's weather are answered on the phone instead.
+- **Tell me more.** Tap the button or ask, also for a story by its number. Gemini reads the page of the story and explains it in three or four sentences. If it couldn't open the page, JARVIS says that it only has the headline and summary. You can ask follow-up questions.
 - **Keeps checking.** If the digest is late, JARVIS says so once and checks again every 15 minutes for four and a half hours, until 2:00 PM by default.
 - **Doesn't interrupt the day.** News that arrives more than an hour after the first check shows a quiet "tap to play" notification instead of speaking.
 - **Your time and days.** The first check can be any time from 5:00 AM to 6:00 PM, India time, on the weekdays you pick. The other limits move with it.
@@ -76,7 +77,7 @@ JARVIS plays or announces the scheduled brief at most once a day, then moves on 
 
 ### Between Dart and Kotlin
 
-The two sides share one `MethodChannel`, `jarvis/core`, and the script. Dart is the only writer of `files/brief/script.json`, and Kotlin only reads it. **My day** has a file of its own in the same shape, `day.json`, so it never replaces a brief that is waiting to be played.
+The two sides share one `MethodChannel`, `jarvis/core`, and the script. Dart is the only writer of `files/brief/script.json`, and Kotlin only reads it. **My day** has a file of its own in the same shape, `day.json`, so it never replaces a brief that is waiting to be played. A third file, `stories.json`, keeps the title, summary, source and link of each story for questions. Only Dart reads that one.
 
 ```json
 {
@@ -149,7 +150,7 @@ lib/
   core/
     skill.dart               Skill, Script and Segment
     skill_registry.dart      Finds a skill by id
-    script_store.dart        Writes script.json
+    script_store.dart        Writes script.json, day.json and stories.json
     jarvis_channel.dart      Dart side of the channel
     clock.dart               Times and days in words
     command_rules.dart       Finds a command in plain words, without internet
@@ -217,7 +218,9 @@ android/app/src/main/kotlin/dev/dhruv/jarvis/
 
 **The microphone belongs to the app's screen.** JARVIS listens once per tap and only while the app is open. The service and the background engine can't listen at all: the engine runs without plugins.
 
-**The calendar stays on the phone.** Kotlin reads the events and Dart puts them in the script, which is private to the app. Titles are only ever spoken: they never go into a log, a notification or the lock screen. Gemini only gets lines of the news, which are the ones with a story number, and a test proves that an event title never gets into a request.
+**The calendar stays on the phone.** Kotlin reads the events and Dart puts them in the script, which is private to the app. Titles are only ever spoken: they never go into a log, a notification or the lock screen. Gemini only gets text from `stories.json`, which has nothing from the calendar in it, and a test proves that an event title never gets into a request.
+
+**A web page can't give orders.** The call that reads a page has no other tools, and its answer is only spoken and shown. JARVIS also checks in Gemini's reply that the page was really opened, instead of trusting the answer. Many links in the digest are Google News redirects, so it uses the first direct link of a story.
 
 **The Gemini key.** It is encrypted with a key that the Android Keystore never gives out, sent in a header and never in an address, and never shown or logged. The key and the briefs are left out of Android backups. The morning brief never uses Gemini.
 
@@ -315,13 +318,18 @@ A news source has to be a JSON file in this shape, with `date` as today's date i
     {
       "name": "AI & Tech",
       "count": 42,
-      "top": [{ "title": "...", "summary": "...", "source": "...", "topic": "..." }]
+      "top": [
+        {
+          "title": "...", "summary": "...", "source": "...", "topic": "...",
+          "url": "...", "also_links": [{ "url": "..." }]
+        }
+      ]
     }
   ]
 }
 ```
 
-`topic` is optional. Stories in a section that share one are about the same event, and only the first of them is read. Agency codes, contact details and summaries that repeat the title are left out by `news_script.dart`.
+`topic`, `url` and `also_links` are optional. The links are for **Tell me more**. Stories in a section that share one are about the same event, and only the first of them is read. Agency codes, contact details and summaries that repeat the title are left out by `news_script.dart`.
 
 ### Adding a skill
 

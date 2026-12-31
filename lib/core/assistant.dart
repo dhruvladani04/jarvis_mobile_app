@@ -43,18 +43,18 @@ class Assistant {
       sections: status.sections,
       current: status.section,
     );
-    if (command == null) return _answer(text);
-    final reply = await run(command);
+    if (command == null) return _answer(() => questions.ask(text));
+    final reply = await _run(command, status);
     return command.kind == CommandKind.myDay && _anotherDay.hasMatch(text)
         ? 'I can only look at today, so this is your day today.'
         : reply;
   }
 
   /// The answer, or why there is none, both spoken and shown.
-  Future<String> _answer(String question) async {
+  Future<String> _answer(Future<String> Function() ask) async {
     String answer;
     try {
-      answer = await questions.ask(question);
+      answer = await ask();
     } on GeminiException catch (e) {
       answer = e.message;
     }
@@ -66,13 +66,16 @@ class Assistant {
     return answer;
   }
 
-  Future<String?> run(Command command) async {
+  Future<String?> _run(Command command, JarvisStatus status) async {
     switch (command.kind) {
       case CommandKind.playNews:
         await jarvis.control(const Command(CommandKind.stop));
         await playNews();
       case CommandKind.myDay:
         await playDay();
+      case CommandKind.tellMore:
+        final story = command.story ?? status.story ?? status.lastStory;
+        return _answer(() => questions.tellMore(story));
       default:
         if (!await jarvis.control(command)) {
           return 'Nothing is being read right now.';

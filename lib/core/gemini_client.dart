@@ -13,6 +13,9 @@ class GeminiException implements Exception {
   String toString() => message;
 }
 
+/// An answer, and whether Gemini tried to open a page for it and could.
+typedef GeminiReply = ({String text, bool triedPage, bool readPage});
+
 /// Asks Google's Gemini over REST. The key only ever goes into a header.
 class GeminiClient {
   GeminiClient({
@@ -37,11 +40,13 @@ class GeminiClient {
   /// Before the second try after a server error.
   final Duration wait;
 
-  /// The text of the answer to [contents], or a [GeminiException].
-  Future<String> generate({
+  /// The answer to [contents], or a [GeminiException]. With [readPages], Gemini
+  /// can open the web addresses in [contents].
+  Future<GeminiReply> generate({
     required String key,
     required String instructions,
     required List<Map<String, Object>> contents,
+    bool readPages = false,
   }) async {
     final body = jsonEncode({
       'systemInstruction': {
@@ -50,6 +55,10 @@ class GeminiClient {
         ],
       },
       'contents': contents,
+      if (readPages)
+        'tools': [
+          {'url_context': <String, Object>{}},
+        ],
       'generationConfig': {'maxOutputTokens': 500},
     });
     final http.Response response;
@@ -79,7 +88,7 @@ class GeminiClient {
     return post();
   }
 
-  static String _read(http.Response response) {
+  static GeminiReply _read(http.Response response) {
     final text = utf8.decode(response.bodyBytes, allowMalformed: true);
     final problem = switch (response.statusCode) {
       200 => null,
@@ -110,11 +119,23 @@ class GeminiClient {
               text,
       ].join().trim();
       final reason = candidate['finishReason'];
-      if (reason == 'MAX_TOKENS') return _wholeSentences(answer);
+      final pages = [
+        if (candidate case {
+          'urlContextMetadata': {'urlMetadata': final List pages},
+        })
+          for (final page in pages)
+            if (page case {'urlRetrievalStatus': final String status}) status,
+      ];
+      GeminiReply reply(String text) => (
+        text: text,
+        triedPage: pages.isNotEmpty,
+        readPage: pages.contains('URL_RETRIEVAL_STATUS_SUCCESS'),
+      );
+      if (reason == 'MAX_TOKENS') return reply(_wholeSentences(answer));
       if (reason != null && reason != 'STOP') {
         throw const GeminiException(_blocked);
       }
-      if (answer.isNotEmpty) return answer;
+      if (answer.isNotEmpty) return reply(answer);
     }
     throw const GeminiException(_empty);
   }

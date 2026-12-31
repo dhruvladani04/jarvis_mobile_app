@@ -188,6 +188,47 @@ void main() {
     expect(lines(settles, detail), [settles, detail]);
   });
 
+  test('the first link that is not a redirect is the page of a story', () {
+    String? link(List<String> links) =>
+        Story(title: '', links: links).directLink;
+    const google = 'https://news.google.com/rss/articles/CBMi?oc=5';
+    expect(
+      link([google, 'https://a.com/1', 'https://b.com']),
+      'https://a.com/1',
+    );
+    expect(link(['http://a.com', google]), 'http://a.com');
+    expect(link([google, google]), isNull);
+    expect(link(['', 'ftp://a.com', 'http://localhost/x', 'nonsense']), isNull);
+  });
+
+  test('keeps what questions about the stories need', () {
+    final script = buildNewsScript(
+      Digest.parse(
+        File('test/fixtures/digest-2026-12-31.json').readAsStringSync(),
+      ),
+      dayLines: ['Lunch at 1:00 PM'],
+    );
+    final numbers = {
+      for (final segment in script.segments) ...segment.stories.nonNulls,
+    };
+    expect(script.stories.map((s) => s.number), numbers);
+    expect(numbers.last, 15);
+    // The same titles that are read, under the same numbers.
+    for (final segment in script.segments) {
+      for (final (i, number) in segment.stories.indexed) {
+        if (number == null || segment.stories[i - 1] == number) continue;
+        final story = script.stories[number - 1];
+        expect(story.title, segment.lines[i]);
+        expect(story.section, segment.section);
+      }
+    }
+    final links = script.stories.map((s) => s.link).nonNulls;
+    expect(links.length, greaterThan(9));
+    expect(links.where((l) => l.contains('news.google.com')), isEmpty);
+    expect(script.stories.map((s) => s.summary).join(), isNot(contains('…')));
+    expect(script.stories.map((s) => s.title).join(), isNot(contains('Lunch')));
+  });
+
   test('the 31 December digest is read without its problems', () {
     final digest = Digest.parse(
       File('test/fixtures/digest-2026-12-31.json').readAsStringSync(),

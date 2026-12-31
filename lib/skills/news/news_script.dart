@@ -4,18 +4,33 @@ import 'digest.dart';
 
 const storiesPerSection = 3;
 
+/// For a story you want to know more about.
+const _longestSummary = 4;
+
 /// A sentence longer than this is too long to follow by ear.
 const _longestSentence = 350;
 
 Script buildNewsScript(Digest digest, {List<String> dayLines = const []}) {
   // The stories are numbered through the whole brief.
-  var number = 0;
+  final details = <StoryDetails>[];
   Segment section(Sector sector) {
     final lines = ['${sector.name}. ${_storyCount(sector.count)}.'];
     final stories = <int?>[null];
     for (final story in pickStories(sector)) {
       final storyLines = _storyLines(story);
-      number++;
+      final number = details.length + 1;
+      details.add(
+        StoryDetails(
+          number: number,
+          section: sector.name,
+          title: cleanTitle(story),
+          summary: _cleanSentences(story.summary)
+              .take(_longestSummary)
+              .join(' '),
+          source: story.source,
+          link: story.directLink,
+        ),
+      );
       lines.addAll(storyLines);
       stories.addAll([for (final _ in storyLines) number]);
     }
@@ -31,6 +46,7 @@ Script buildNewsScript(Digest digest, {List<String> dayLines = const []}) {
       if (dayLines.isNotEmpty) Segment(DayBriefingSkill.section, dayLines),
       const Segment('Closing', ["That's your brief. Have a good day."]),
     ],
+    stories: details,
   );
 }
 
@@ -110,7 +126,9 @@ String cleanTitle(Story story) {
 }
 
 /// The first complete sentence worth reading aloud, or null if there is none.
-String? cleanSummary(String summary) {
+String? cleanSummary(String summary) => _cleanSentences(summary).firstOrNull;
+
+Iterable<String> _cleanSentences(String summary) sync* {
   for (var sentence in _sentences(_withoutWireCode(_tidySpaces(summary)))) {
     sentence = sentence.replaceFirst(_linkText, '');
     if (sentence.length <= _longestSentence &&
@@ -120,10 +138,9 @@ String? cleanSummary(String summary) {
         !sentence.contains(_hackerNewsStats) &&
         !_endsInsideQuote(sentence) &&
         !_looksLikeMenu(sentence)) {
-      return sentence;
+      yield sentence;
     }
   }
-  return null;
 }
 
 String _withoutWireCode(String text) =>

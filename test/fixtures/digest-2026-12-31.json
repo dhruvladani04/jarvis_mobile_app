@@ -9,52 +9,62 @@
     {
      "title": "Roundtables: Unveiling the 10 Breakthrough Technologies of 2027",
      "summary": "Tuesday, January 12, 2027 Each year, MIT Technology Review publishes an annual list of the top ten breakthrough technologies that will have the greatest impact on how we live and work in the future. Join editor in chief Mat Honan, executive editor Amy Nordrum, and senior editorial director Corinne Iozzio for a first look at…",
-     "source": "MIT Tech Review"
+     "source": "MIT Tech Review",
+     "url": "https://www.technologyreview.com/2026/12/30/1154540/roundtables-unveiling-the-10-breakthrough-technologies-of-2027/"
     },
     {
      "title": "How to get the AI pop-ups in your Google Docs to go away",
      "summary": "Here's what you need to do to get those pesky \"write with Gemini\" pop-ups to go away.",
-     "source": "TechCrunch"
+     "source": "TechCrunch",
+     "url": "https://techcrunch.com/2026/12/30/how-to-turn-off-ai-in-your-google-docs/"
     },
     {
      "title": "Google’s Gemini AI code breach is being investigated by the FBI",
      "summary": "The FBI is reportedly investigating the cyberattack against Google that enabled hackers to steal code from two recently released Gemini AI models. Citing \"a person familiar with the matter,\" the Financial Times reports that Google is working with the agency to resolve the incident, though the extent of what was stolen from the Gemini 4 […]",
-     "source": "The Verge"
+     "source": "The Verge",
+     "url": "https://www.theverge.com/tech/1063534/google-gemini-hydrogen-carbon-ai-code-theft-fbi"
     },
     {
      "title": "Nvidia funded an explosion of AI companies — now it might leave them hanging",
      "summary": "Neoclouds, the companies that buy Nvidia chips and rent the compute to companies developing and running AI models, are poised for a tumultuous 2027. The industry was built with a great deal of support from Nvidia. The chipmaker has invested in neoclouds such as CoreWeave, Crusoe, Lambda, Nebius, Nscale, GMI Cloud, Volta, and IREN, among […]",
-     "source": "The Verge"
+     "source": "The Verge",
+     "url": "https://www.theverge.com/ai-artificial-intelligence/1063028/nvidia-neocloud-coreweave-financing"
     },
     {
      "title": "Here are the climate highs and lows of 2026",
      "summary": "Covering climate change in any given year requires making sense of a mishmash of advances and setbacks. We’re constantly bombarded with news of technological breakthroughs, market stumbles, policy progress, and worsening climate impacts. But 2026 was a particularly whiplash-inducing year. Renewable power smashed records around the world, and support for climate action is growing in…",
-     "source": "MIT Tech Review"
+     "source": "MIT Tech Review",
+     "url": "https://www.technologyreview.com/2026/12/30/1153957/climate-good-news-bad-news-2026/"
     },
     {
      "title": "Job titles of the future: Neural implant trainer",
      "summary": "One morning in the summer of 2023, Nicholas Card sat down for the first of 84 training sessions with Casey Harrell, a climate activist whose speech was greatly impaired by amyotrophic lateral sclerosis (ALS). Days earlier, surgeons had implanted four microelectrode arrays in Harrell’s speech motor cortex, positioned to record commands his body could no…",
-     "source": "MIT Tech Review"
+     "source": "MIT Tech Review",
+     "url": "https://www.technologyreview.com/2026/12/30/1151811/job-titles-nicholas-card-neural-implant-trainer/"
     },
     {
      "title": "Less power, less complexity, less latency: Lambda sings praise for CPO switching",
      "summary": "OG rent-a-GPU racket is one of the first neoclouds to embrace Nvidia's co-packaged optical switching tech",
-     "source": "The Register"
+     "source": "The Register",
+     "url": "https://www.theregister.com/networks/2026/12/30/less-power-less-complexity-less-latency-lambda-sings-praise-for-cpo-switching/5318365"
     },
     {
      "title": "The EPA won’t pull the plug on its online archive just yet",
      "summary": "After initially setting a December 31st deadline to shutter its searchable web archive , the Environmental Protection Agency (EPA) now says it's going to keep the repository of tens of thousands of historical records alive for now. Dozens of health and environmental groups opposed plans to retire the archive, which scientists and advocates rely on […]",
-     "source": "The Verge"
+     "source": "The Verge",
+     "url": "https://www.theverge.com/policy/1063798/epa-web-archive-delay"
     },
     {
      "title": "SpaceX reportedly used Anthropic's AI models to train Grok",
      "summary": "Anthropic has yet to publicly comment on the allegations.",
-     "source": "Engadget"
+     "source": "Engadget",
+     "url": "https://www.engadget.com/2360256/spacex-reportedly-used-anthropics-ai-models-to-train-grok/"
     },
     {
      "title": "Do drummers face higher death risk? An analysis of the Spinal Tap curse",
      "summary": "\"Dozens of people spontaneously combust each year; it's just not widely reported.\"",
-     "source": "Ars Technica"
+     "source": "Ars Technica",
+     "url": "https://arstechnica.com/science/2026/12/do-drummers-face-higher-death-risk-an-analysis-of-the-spinal-tap-curse/"
     }
    ]
   },
@@ -66,88 +76,186 @@
      "title": "Fed December meeting minutes show strong lean to more rate hikes, heightened inflation concern",
      "summary": "The Federal Reserve was so worried about unyielding U.S. inflation in early December that top officials signaled they were willing to raise interest rates more aggressively to send a clear message to the public they were determined to slow the rise in prices.",
      "source": "Reuters",
-     "topic": "finance-1"
+     "topic": "finance-1",
+     "url": "https://news.google.com/rss/articles/CBMitAFBVV95cUxNOEVIUWxKaG53UXROWGlEUllCOU5lZWZiX1JVbGFTZHVxN21rNGRUR0gxd0g3c3hHWEUtcmU3SWFEQi16VUNJNmJQSWFCSllxRFdrTmRRekhsd0xwRWM0THo2RUgwaTJzSVJwa2FyTWc0WC1kSTB5LTJpZEZQS19iR0I0TFE2Q1E1TTNUNTVCMlg0OE5VbV9iSkplY3dlczVqdVdOaGMwbUtYVjdhNHB4NHZGMlk?oc=5",
+     "also_links": [
+      {
+       "source": "The Guardian World",
+       "url": "https://www.theguardian.com/business/2026/dec/30/federal-reserve-us-interest-rates-inflation",
+       "title": "Fed officials see further rate hikes amid US inflation concern, minutes show"
+      }
+     ]
     },
     {
      "title": "World shares stay down after hawkish Fed minutes, oil drops",
      "summary": "GLOBAL-MARKETS/ (UPDATE 5, PIX):GLOBAL MARKETS-World shares stay down after Fed minutes, oil drops as US inventories rise",
      "source": "Reuters",
-     "topic": "finance-1"
+     "topic": "finance-1",
+     "url": "https://news.google.com/rss/articles/CBMigwFBVV95cUxOX2ZFRTRnSWEybC1qbFg4bnlIa25fTmFJQTNLa2dobUlSRjBZay1JOTNJYVpCM2dMNE1QME9QLUxtNnNITzhoV2JScVZOV0RuMURhTk5UUVZoZjJ2NWJ3Z3d4TWJ5QjRFQkZzcHdUMWtwQzdhaTFzUm1Xby1ENVJUcG52OA?oc=5",
+     "also_links": [
+      {
+       "source": "Livemint Markets",
+       "url": "https://www.livemint.com/market/world-shares-stay-down-after-fed-minutes-oil-drops-as-us-inventories-rise-11798659797641.html",
+       "title": "World shares stay down after Fed minutes, oil drops as US inventories rise"
+      }
+     ]
     },
     {
      "title": "US stocks slip after Fed minutes hint at further rate rises",
      "summary": "Tech shares come under selling pressure as worries over high borrowing costs prevail in thin year-end trading",
      "source": "Financial Times",
-     "topic": "finance-1"
+     "topic": "finance-1",
+     "url": "https://www.ft.com/content/f68a9c97-3391-4b6b-9108-01383187b6bf?syn-25a6b1a6=1"
     },
     {
      "title": "Dollar holds gains after Fed meeting minutes",
      "summary": "",
      "source": "Reuters",
-     "topic": "finance-1"
+     "topic": "finance-1",
+     "url": "https://news.google.com/rss/articles/CBMiogFBVV95cUxOQnNxSmpVUXJyMmh2MHZlanRpM2VMSWVySlM2WTVwSnhzSjMyUGRtcUU5UUlaUE1vSThkbkQ1QnZaM0psallsWUowc3l4RnR5bGJyckpEMHBxVXM4Z2xtX3NJdS00ZXVvemZCOVZZVm1iRGVHdldyU0hTWnZFZF9SVjhCcnA3aEZkU0FpWmdrWDNrZm1BSVc0MU5HcDc5czJpUUE?oc=5"
     },
     {
      "title": "Gold wallows at five-week low on Fed's hawkish tilt, dollar strength",
      "summary": "",
      "source": "Reuters",
-     "topic": "finance-1"
+     "topic": "finance-1",
+     "url": "https://news.google.com/rss/articles/CBMipAFBVV95cUxNMkRPS2diRjlvVkpKdlBydDFvbkxaSDEta00xOFJqa2tMVHM0TC1vMFJHX3FsLTJ6RlF5RzZrLVNxNFlERGlRZVY5VWtraWFwSXlzS0RiRjVyenVXU1R0UmhTY1p6WGtTczdrTS1Ga0txQUNsUzNUZXBXUTdSWFhPYnNHM3BOZWRLM216RjJnVUJDbDZfSnZtRER5bllxanhodWllcg?oc=5"
     },
     {
      "title": "Fundstrat’s Tom Lee says the Fed could be less hawkish than Wall Street thinks in 2027, boosting stocks",
      "summary": "Fundstrat’s Tom Lee sees fading tariff and oil pressures giving the Fed room to soften its stance. He targets 8,900 for the S&P 500 by year-end 2027.",
      "source": "CNBC Top News",
-     "topic": "finance-1"
+     "topic": "finance-1",
+     "url": "https://www.cnbc.com/2026/12/30/tom-lee-fed-outlook-sp-500-2027.html"
     },
     {
      "title": "Short-term Treasury yields inch lower as investors assess Fed minutes",
      "summary": "Investors weighed the minutes from the Federal Reserve's December meeting.",
      "source": "CNBC Top News",
-     "topic": "finance-1"
+     "topic": "finance-1",
+     "url": "https://www.cnbc.com/2026/12/30/us-treasurys-bonds-yields.html"
     },
     {
      "title": "Kering CEO de Meo apologises after calling Gucci's top clients 'crazies'",
      "summary": "Luca de Meo says he is ‘truly sorry’ after calling luxury brand’s clients ‘crazies’ and its staff ‘depressed’",
-     "source": "Reuters"
+     "source": "Reuters",
+     "url": "https://news.google.com/rss/articles/CBMi0AFBVV95cUxNVURXZkZ3RkJwUGtyaGR5cGpDVGQ0OTlLYmpVWG1kYXRkQjJ1eDltTFZsdlNHVTFPZnk4VHBsbk9tZGJPMG5vaDlfRHBrd2l3MWt1VktkRXlIdnctTmM5NEdQWnJ6T0s0cjUtZkVkdU8yRkJzbHJMai1rMEh3SUJ4U3o3NHVZTkMzT3pvUzVKdHJ2eXd6UTRvSlk0VDVBWHF5QXUzWkhwUzRZSkxMb3p2Zm1taldjWmx5WDhOZGxhNS1WSUJrRE5DZVV1UHZwcUxn?oc=5",
+     "also_links": [
+      {
+       "source": "Financial Times",
+       "url": "https://www.ft.com/content/8110d108-6e20-4e38-9283-b09c7b2e0463?syn-25a6b1a6=1",
+       "title": "Kering CEO apologises after describing top Gucci customers as ‘cows to be milked’"
+      },
+      {
+       "source": "CNBC Top News",
+       "url": "https://www.cnbc.com/2026/12/30/kering-ceo-de-meo-apologizes-after-calling-guccis-top-clients-crazies.html",
+       "title": "Kering CEO de Meo apologizes after calling Gucci's top clients 'crazies'"
+      }
+     ]
     },
     {
      "title": "After weeks of speculation, NSA identifies vulnerable cryptographic algorithms",
      "summary": "",
-     "source": "Reuters"
+     "source": "Reuters",
+     "url": "https://news.google.com/rss/articles/CBMixgFBVV95cUxNSTBJX2ZXMGRDYXhKYzdJbGZqUHYxdDlpb083cVZNVWlSRzlObWltOVRjam5wVW1NYmZiWTRlZFRUUnRkQ1E0S3dCalJOa3c2M0R0VnhsSlJ5YWloeTFBSnNFd2JsSnFrUUNGczJuNjhkN01fSDNfN0JMU1hpZGQwbmZPYWoxOEVfWWF4dGlKYWFZQjlSekRrT3J0LWdaaTBqSklEWHBKdDB4WEJ0WW9pNWZ6VlVKU3IzQ3pFQUJSMUxIelQ2R1E?oc=5",
+     "also_links": [
+      {
+       "source": "Investing.com",
+       "url": "https://www.investing.com/news/stock-market-news/after-weeks-of-speculation-nsa-identifies-vulnerablecryptographic-algorithms-5108107",
+       "title": "After weeks of speculation, NSA identifies vulnerable cryptographic algorithms"
+      }
+     ]
     },
     {
      "title": "Snap to pay up to $500 million, overhaul platform to settle US teen addiction claims",
      "summary": "",
-     "source": "Reuters"
+     "source": "Reuters",
+     "url": "https://news.google.com/rss/articles/CBMitwFBVV95cUxPajIxeTRsMDd2QkdGWG9nc09mbjNscTZNQ01XenZJNU15V3ZLMnowTW1kRzBPRTlaMC1MQjc1bmhEaGc5ZUNiMldtalRZOU01c3N5RkVIRWR1YnVCb01TZ2xzenFCbTVVMUhMMThlVXdYUGNpbmFra0FXQmNkOUFSQ0M3WXNjeWw3cEVpNUN3RllldTNJSjg2TWdDQU1mTVBaMDFaN2p2TzZrRUQ5R0Z6amctN0pRY2s?oc=5",
+     "also_links": [
+      {
+       "source": "Investing.com",
+       "url": "https://www.investing.com/news/stock-market-news/snapchat-parent-settles-with-states-over-claims-of-harm-to-teen-mental-health-5107427",
+       "title": "Snap to pay up to $500 million, overhaul platform to settle US teen addiction claims"
+      }
+     ]
     },
     {
      "title": "South Korea blocks Naver's $11 billion takeover of crypto exchange operator",
      "summary": "South Korea’s Fair Trade Commission blocked Naver Financial’s planned acquisition of Dunamu, operator of Upbit, citing competition risks. Announced in late 2025 at 15.1 trillion won ($11.34 billion), the deal raised concerns about the firms’ combined influence in crypto, payments, and search. Officials also warned of possible control over won-based stablecoin services.",
-     "source": "Reuters"
+     "source": "Reuters",
+     "url": "https://news.google.com/rss/articles/CBMiwAFBVV95cUxQNVV0Y3EzWGhkMVZIRGxIVnNVTU5OU1BDTFFvUy1WRlZXTzB4MVYzUHgxWEhLMXI2ZGtIWkpSb1NQb3k1RllKTVotNGI1UmVfbGRWRGtIT3JzSm54MnhON2tkLUNpV1VLVkNhazhaYmctRHI4ay1xTEQteVJtYXFjRzFXWjR2dV9jM3lFMEplNGRPbTcybVpOZ1RCZV9UWHptWDBrT3FCTGdfUkJaS2VVRFZwV01yTnkzb2N4UGNZTko?oc=5",
+     "also_links": [
+      {
+       "source": "Economic Times",
+       "url": "https://economictimes.indiatimes.com/markets/cryptocurrency/crypto-news/south-korea-blocks-navers-11-billion-takeover-of-crypto-exchange-operator/articleshow/137164391.cms",
+       "title": "South Korea blocks Naver's $11 billion takeover of crypto exchange operator"
+      }
+     ]
     },
     {
      "title": "EXCLUSIVE: Cyberattack on IT provider affects dozens of Italian financial firms, sources say",
      "summary": "",
-     "source": "Reuters"
+     "source": "Reuters",
+     "url": "https://news.google.com/rss/articles/CBMitwFBVV95cUxPbWRHd0hjWlFKMHJtMVVlVl9QSUZtd29iX3BDSFZDYk9DWWt3TXNFZ1JKODA2NmdhQ0hxb21ITWhWYlktcW1LdjM5T19PQ2V5SmI5aGJ0Y2FOUlV5c2pOOW8yYVRxV0lEc2hDakJ2QnA0VVpuV1FyMjMzTU1welAtdXJGTWNwTWNuWGZwc2RSbEY1MmY0MkY1cnBJcDhfd3UtWHlZUUhYRkU0Znd0S3NjcVhmMjF6Vm8?oc=5",
+     "also_links": [
+      {
+       "source": "Investing.com",
+       "url": "https://www.investing.com/news/stock-market-news/exclusivecyberattack-on-it-provider-affects-dozens-of-italian-financial-firms-sources-say-5107701",
+       "title": "Exclusive-Cyberattack on IT provider affects dozens of Italian financial firms, sources say"
+      }
+     ]
     },
     {
      "title": "NRG Energy to build $3.2 billion Texas plant under 15-year AI hyperscaler deal",
      "summary": "NRG Energy on Wednesday ⁠signed a 15-year deal to supply about 1 GW of ​power to a ​cloud and ​AI hyperscaler in Texas.",
-     "source": "Reuters"
+     "source": "Reuters",
+     "url": "https://news.google.com/rss/articles/CBMirgFBVV95cUxNcHdaOHpmUElXU2Uzc1lOeEdHWEVmRnZpYk16YjhnbEdMcmZzd1kwT05VMTZPbkZyS1NpVjhYbEVqUkxMOEZvV2FXcDlvTGxReF9SUEdKa0pUUHZyUXZoM2hDcXNGU0djNWhzdXFSNk8xZ2RMbG9DbzQxam9tTE80T3hTaDRrRDNycHJTYjJoUGd2di1ybHhwVVQ3VENBWWRIZUhsLVlvOEFnUmdVTHc?oc=5",
+     "also_links": [
+      {
+       "source": "CNBC Top News",
+       "url": "https://www.cnbc.com/2026/12/30/nrg-energy-to-build-3point2-billion-texas-plant-under-15-year-ai-hyperscaler-deal.html",
+       "title": "NRG Energy to build $3.2 billion Texas plant under 15-year AI hyperscaler deal"
+      }
+     ]
     },
     {
      "title": "George Soros gives Open Society Foundations control of family office",
      "summary": "Billionaire investor says he plans to rename Soros Fund Management in first big change at his organisation in more than a decade",
-     "source": "Financial Times"
+     "source": "Financial Times",
+     "url": "https://www.ft.com/content/d48689bc-896b-49d0-af7d-1a6423838a2e?syn-25a6b1a6=1",
+     "also_links": [
+      {
+       "source": "Reuters",
+       "url": "https://news.google.com/rss/articles/CBMiuwFBVV95cUxOamkxdEVoWEpOS1NiYld1Q182dF85UVNEdDNqWnU0NXdSOFJXbnZsdGI1NFo4VkRpRUtLVzh2UkdiQVlQbl9CSE8tX1pWT1ZGNW1hLUt5OU5qbVota1RKRVZhNjNNREZ0bkc5SXFrSWxPT1NIbmQ2OHd5dnk2UkExeHFOaF9uTWJoZk5NZHA3Y2thRkhrc3lPRkVEdXFZdlhSTXRqRkxmRGVwOGphdXBhdzdTbzRfcEdsbVlJ?oc=5",
+       "title": "Soros plans family office oversight shift to philanthropic network, FT reports"
+      }
+     ]
     },
     {
      "title": "Reckitt to pay up to $425 million to settle over 15,000 US baby formula claims",
      "summary": "Reckitt will pay up ​to $425 million to settle ​over 15,000 claims alleging its Mead Johnson unit's baby formula caused a severe bowel illness.",
-     "source": "Reuters"
+     "source": "Reuters",
+     "url": "https://news.google.com/rss/articles/CBMitgFBVV95cUxNbWpBMHBEN2tkZlVuSk9DUTk5WGpzRWlfbm9ZUnpPQzRCNUp2MEtmSzJveFVsOVV3c0p0YnRza1Z1SjZjcF85Q21CUklrZVVDZkJEVmpDMUwtTE9tYUN0NkZkanV4QUJDSF9DVkFCMzM3d19Nb2pTZXZoSGdhQ3JkQS1zTXpXdHBRUUx3TFo2a1V5bFlqR1B4d3g2X2JwZVhUNm1ZMHpnZWhoeHZDcHktMGV1X2lpZw?oc=5",
+     "also_links": [
+      {
+       "source": "CNBC Top News",
+       "url": "https://www.cnbc.com/2026/12/30/reckitt-to-pay-up-to-425-million-to-settle-over-15000-us-baby-formula-claims.html",
+       "title": "Reckitt to pay up to $425 million to settle over 15,000 U.S. baby formula claims"
+      }
+     ]
     },
     {
      "title": "Oracle borrowing up to $16 billion to buy OpenAI's Jalapeño chips, the Information reports",
      "summary": "Oracle could buy the chips and lease them to OpenAI, The Information reported. The custom processors could reduce OpenAI’s reliance on Nvidia for inference.",
-     "source": "Reuters"
+     "source": "Reuters",
+     "url": "https://news.google.com/rss/articles/CBMiwAFBVV95cUxPYWE4UTVHdE9tWDYyRm8xOG5QTk9oOXFIYnZzXzY0a3VEbVRZUkZqWFFENmthTzRuWVdEUUQ0cEgzcTVaSzgtTVZnQmZjUmstd2JUajNoaHgweFhoNzZ3RWlLc2FCQXBINzhVV3I2d3lDdHlCRWxCampvNElTWi03dG05OUJ6ZVo4aHVPS1IxQlVZcmR1aldmZHVqaFpfcGRpakVnN2tVSjRzeGIxdjJGYXNrczhKWGZXN3RmUXFEM2o?oc=5",
+     "also_links": [
+      {
+       "source": "CNBC Top News",
+       "url": "https://www.cnbc.com/2026/12/30/oracle-broadcom-financing-openai-chips.html",
+       "title": "Oracle lines up to $15.7 billion from Broadcom for OpenAI chips, report says"
+      }
+     ]
     }
    ]
   },
@@ -158,52 +266,170 @@
     {
      "title": "UN experts condemn US military strikes on Cuba",
      "summary": "The BBC's Will Grant has landed on the island just days after the US attacked a warehouse in the Port of Havana, claiming it was an \"attack drone\" facility.",
-     "source": "Reuters"
+     "source": "Reuters",
+     "url": "https://news.google.com/rss/articles/CBMimgFBVV95cUxPanluZFhKcFF1WU5QRXQtNWJWV2lKeXVsRlhLcTZFQXVfUm1lUEhmdkZpZ2NERmFfalMzYTgwWEExTndKWW1mY2RIQ2tTRXVUR2E2cHlyXy1xOFBUWTRwS0czeEZyaElOZVhHWVRpc005algySHV4VkFNdmkwenNRWFcyX1dfTVhaTWhKUDBTYTd4dXVvVkR4YnhB?oc=5",
+     "also_links": [
+      {
+       "source": "BBC World",
+       "url": "https://www.bbc.co.uk/news/videos/c83vv9ry3v1ro?at_medium=RSS&at_campaign=rss",
+       "title": "Watch: On the ground in Cuba after US strikes"
+      },
+      {
+       "source": "France 24",
+       "url": "https://www.france24.com/en/legal-experts-say-us-strikes-on-cuba-may-be-unconstitutional",
+       "title": "Legal experts say US strikes on Cuba may be unconstitutional"
+      },
+      {
+       "source": "DW News",
+       "url": "https://www.dw.com/en/african-states-condemn-us-strikes-on-cuba/a-80319339?maca=en-rss-en-world-4025-rdf",
+       "title": "African states condemn US strikes on Cuba"
+      }
+     ]
     },
     {
      "title": "Russia and Ukraine swap more prisoners despite mutual attacks and before brief ceasefire begins",
      "summary": "Russia and Ukraine exchanged 350 prisoners of war each on Wednesday during an operation in Belarus, Russia’s Defence Ministry said, hours after Moscow and Kyiv launched long-range bombardments and ahead of a 48-hour New Year ceasefire. Further prisoner swaps were expected on Thursday.",
-     "source": "AP News"
+     "source": "AP News",
+     "url": "https://news.google.com/rss/articles/CBMirgFBVV95cUxPX0NJaGNYblVVR1RYZ21GVFQyemd6ZlVWYUtDcDlJNmoxUmtyVHJEZ09DMzI1amNmQVJORHZNQW9ySERtX28waUE3VERqeVVTZkloaGhjYWhyQlA5X2VBbFZtVG14a3lfTFJ2eW1BRVFpU05McnhLNDRISDV0aFBZSkdtM1VtdlZ1MmhfMG9VVmdvN185Y2NOem1uYk1vMWltQkNrVzNqdEVPNGVsS0E?oc=5",
+     "also_links": [
+      {
+       "source": "France 24",
+       "url": "https://www.france24.com/en/europe/20261230-russia-and-ukraine-swap-350-pows-each-ahead-brief-new-year-ceasefire",
+       "title": "Russia and Ukraine swap 350 POWs each ahead of brief New Year ceasefire"
+      },
+      {
+       "source": "The Hindu Intl",
+       "url": "https://www.thehindu.com/news/international/russia-ukraine-final-stage-prisoner-of-war-swap/article71873195.ece",
+       "title": "Russia, Ukraine swap 350 prisoners of war each in U.S.-brokered exchange: Moscow"
+      }
+     ]
     },
     {
      "title": "Boss of Gucci owner apologises after saying they 'milk' big spenders like cows",
      "summary": "Kering told media outlets the comments \"do not reflect the substance or spirit of the discussion\".",
-     "source": "BBC World"
+     "source": "BBC World",
+     "url": "https://www.bbc.co.uk/news/articles/c68jj04n48meo?at_medium=RSS&at_campaign=rss",
+     "also_links": [
+      {
+       "source": "AP News",
+       "url": "https://news.google.com/rss/articles/CBMikwFBVV95cUxQZjdodTducVZhckNUcXhnT3BBVGtjM2poUWU4c09QSVkzWVRuS05kRHg5MGhXX1c4TG1uN1lOSE1LRHd4NnVDalFKdmhwRk1fbXVxSllXb3FzY3daLXpid2dpS21MMUhWS1IyVUxLLTBaWWFiRWkyWWgxYnRUMGdWMHVjamItaVo0VS1jdkRwVnNVRVk?oc=5",
+       "title": "Kering CEO apologizes for saying Gucci’s biggest spenders were milked ‘like cows’"
+      },
+      {
+       "source": "The Guardian World",
+       "url": "https://www.theguardian.com/business/2026/dec/30/boss-of-gucci-owner-kering-top-customers-milk-like-cows-in-leaked-video",
+       "title": "Gucci battles PR disaster after boss says top customers ‘milked like cows’"
+      },
+      {
+       "source": "France 24",
+       "url": "https://www.france24.com/en/business/20261230-kering-shares-hit-after-gucci-owner-s-ceo-calls-clients-crazies-to-milk-like-cows",
+       "title": "CEO of Gucci owner Kering calls clients 'crazies' to 'milk like cows'"
+      }
+     ]
     },
     {
      "title": "Turkey says its Russian S-400s have left the country, clearing a key hurdle for F-35 jets",
      "summary": "The Turkish Ministry of National Defence (MND) announced on Wednesday that the S-400 long-range air defense system acquired from Russia had departed from Turkey.",
-     "source": "AP News"
+     "source": "AP News",
+     "url": "https://news.google.com/rss/articles/CBMiqAFBVV95cUxQaGN3RGdldU1CZnV6NG92eWdUZ29kNkpIa2lBeEhIbXlvVk1Ra05VZ2xtejdWR3pDV1ZtZDA4QkZseUliUG92MGJQUG5CbURxenZPZTc3RWNDNloyc3p3SHNRSjlKRFI1bWZpb2d5S2t6Q05lX05TbFlpTHJwcTkwcG44T0xEdDhZRy1oUXZGNVhzWWVXMWNzU1Zrcjk1NGxybTNaelJ4WGs?oc=5",
+     "also_links": [
+      {
+       "source": "Reuters",
+       "url": "https://news.google.com/rss/articles/CBMiuAFBVV95cUxQM1VoRVRwMmNGX0U4ZVhSTy1YelUzcUN0ajN6WndZemNvWEdLQzdlU1g5anlMOEVmSjItRDRlTDVXTzZ0dHhnR1A0OFAxWDRjaVJqRGdmelQwWnI0RFJ3eUFNR0RFdm8zQWt5VzlOQm1fX3hTSVBIeU4zbGYxb3cyMzE3Qm5XNVFkWjRySFJoTU1iLTR3MmwtS1JDUHUzQWNVRk9RT2lLVUw3Yy16NV9kcmhYbENKZ1lD?oc=5",
+       "title": "Turkey says its Russian S-400 defence systems have left the country"
+      },
+      {
+       "source": "Defense News",
+       "url": "https://www.defensenews.com/global/europe/2026/12/30/turkey-confirms-departure-of-russian-air-defense-system-at-heart-of-f-35-dispute/",
+       "title": "Turkey confirms departure of Russian air-defense system at heart of F-35 dispute"
+      }
+     ]
     },
     {
      "title": "Trump found a leader in Venezuela he could control. In Cuba, that’s unlikely",
      "summary": "Almost a year after removing Venezuelan president Nicolas Maduro, US President Donald Trump has hinted that a similar change in leadership could be in store for Cuba. But experts warn the regime founded by Fidel Castro has promoted loyalists and purged dissenters over several decades, making the prospect of finding a US-compliant replacement in Havana unlikely.",
-     "source": "AP News"
+     "source": "AP News",
+     "url": "https://news.google.com/rss/articles/CBMipwFBVV95cUxQVzEwbDZnUjlhN21GaTVGdW85U2FlY1poNjNsQUJHa1ZJYmRsLUl2LUlpSXdkTF9CNWJCdV84aHI5VEVJZERoYmdRR1YwZlJEUEhmRnYteEs5UXhTd19qc2szenlpWC01dlFydHMtSlpiMEVzT1FUbV9BY281TXNYRUFhbmxDSGlLZTBrUzJVN0RSX3lUV2Y2TnAwVkIyWU9vUmk0aXZhOA?oc=5",
+     "also_links": [
+      {
+       "source": "France 24",
+       "url": "https://www.france24.com/en/americas/20261230-cuban-delcy-rodriguez-why-trump-will-struggle-repeat-his-venezuela-move",
+       "title": "Why Trump can't expect a repeat of Venezuela-style regime change in Cuba"
+      },
+      {
+       "source": "Al Jazeera",
+       "url": "https://www.aljazeera.com/news/2026/12/30/trump-says-the-us-made-billions-in-venezuela-is-cuba-next?traffic_source=rss",
+       "title": "Trump says the US made billions in Venezuela. Is Cuba next?"
+      }
+     ]
     },
     {
      "title": "Second 48-hour ceasefire between Ukraine and Russia takes effect",
      "summary": "The New Year truce, which is due to remain in place until the evening of 1 January, follows deadly strikes from both sides.",
-     "source": "BBC World"
+     "source": "BBC World",
+     "url": "https://www.bbc.co.uk/news/articles/ckz66dxqwvqyo?at_medium=RSS&at_campaign=rss"
     },
     {
      "title": "Meta AI chief apologizes for using a slur at a private event",
      "summary": "Alexandr Wang apologised for his language and said his comments had been taken \"out of context\".",
-     "source": "AP News"
+     "source": "AP News",
+     "url": "https://news.google.com/rss/articles/CBMilgFBVV95cUxNOUhJQTlZN2tFVWZWUUZwT2NTU01mSWVnX0RWcXZpWDc1R01xTl83djc4N2tUMVZtdjVQR0hPdnNHNmZQOTZIT1hkTEhBWWJ0aEduSzlmdG5rcDlIYTdVdnZFQVU5RS15SlVEUXlybF9vVl9ZR2owRDUyVXRaUkNNWjJpd19YUlFCRlZibi00YUgyZkkyenc?oc=5",
+     "also_links": [
+      {
+       "source": "BBC World",
+       "url": "https://www.bbc.co.uk/news/articles/c6877pgrel7jo?at_medium=RSS&at_campaign=rss",
+       "title": "Meta AI boss apologises for using slur and calling humans 'stupid' in leaked audio"
+      },
+      {
+       "source": "The Guardian World",
+       "url": "https://www.theguardian.com/technology/2026/dec/30/meta-chief-apologizes-ai-comments",
+       "title": "Meta AI chief apologizes for saying AI is superior to ‘stupid’ humans, using slur"
+      }
+     ]
     },
     {
      "title": "Resident investigated after eight killed in German building collapse",
      "summary": "A seven-year-old girl was among those killed. Police say they are investigating footage that appears to show a glow in the building before the incident.",
-     "source": "BBC World"
+     "source": "BBC World",
+     "url": "https://www.bbc.co.uk/news/articles/cxvggedm53j8o?at_medium=RSS&at_campaign=rss",
+     "also_links": [
+      {
+       "source": "AP News",
+       "url": "https://news.google.com/rss/articles/CBMiqgFBVV95cUxOYXFKZ1I3aEc0aUpzZFpIem9aXzIyQ19zOWVsWmFfZ1dNVmFwOWx4dXJYNjctQzdCTjJaRVg2MjNvNWVUWU05V1BIakNXeXk4ajV0ZTVyRWlhUUhlQ2NmdTc2bFV3QlNwaVNXNXY1WjlvRDh3eHZpaUxuandRVDVRUlR0Q0hDcXlyQkxvSDF3eTBod0pqckJtTlVTWlBicVJ2VEFIMi1leTB5Zw?oc=5",
+       "title": "German police seek to question hospitalized man over explosion at building collapse that killed 8"
+      },
+      {
+       "source": "The Hindu Intl",
+       "url": "https://www.thehindu.com/news/international/germany-building-collapse-seven-killed-police-suspect-deliberate-explosion/article71871678.ece",
+       "title": "Germany building collapse: seven killed; police suspect deliberate explosion"
+      }
+     ]
     },
     {
      "title": "US envoy says there's no date yet for next Syria-Israel talks as he pushes for constructive dialogue",
      "summary": "Israel seized control of a UN-patrolled buffer zone in southern Syria in December 2024, immediately after the ouster of former Syrian President Bashar Assad in an insurgent offensive",
-     "source": "AP News"
+     "source": "AP News",
+     "url": "https://news.google.com/rss/articles/CBMiuwFBVV95cUxQN1NFcUJMSGJiZ0htLWJiVlNfejZtTGd3al9tNUp1Y0gxSnIyQURxeWRaN0drbkE5anp0NFNYUzdSUG8zZkxUcFVZbzNWNFMxN2FydkgyYVBfUWJWcXF0SkV0UFBEUUxkbDVoNUpRUU5hS291YTFKVnlGUTQ1Z1Z2MnBHMlNpeXNkcms0TU9RR2plSlZkUGx2aUZzV0xSaGZxem5hRGgxY1FmQzBSR2lmZnNTdlJCZW04Rlo4?oc=5",
+     "also_links": [
+      {
+       "source": "The Hindu Intl",
+       "url": "https://www.thehindu.com/news/international/us-envoy-says-theres-no-date-yet-for-next-syria-israel-talks-as-he-pushes-for-constructive-dialogue/article71871531.ece",
+       "title": "U.S. envoy says there's no date yet for next Syria-Israel talks as he pushes for constructive dialogue"
+      }
+     ]
     },
     {
      "title": "Israeli intelligence links Iran to alleged Cuban drone threat to US",
      "summary": "Meanwhile, a Reuters investigation has revealed that Donald Trump was briefed by Israeli intelligence in 2025 about an alleged Iranian drone supply to Cuba, which could potentially threaten US targets. The report raises questions about how the alleged threat factored into the US decision to strike Cuba. FRANCE 24’s Leela Jacinto explains what this reveals about Trump’s foreign policy priorities.",
-     "source": "France 24"
+     "source": "France 24",
+     "url": "https://www.france24.com/en/israeli-intelligence-links-iran-to-alleged-cuban-drone-threat-to-us",
+     "also_links": [
+      {
+       "source": "The Hindu Intl",
+       "url": "https://www.thehindu.com/news/international/trump-was-briefed-on-israeli-intelligence-asserting-a-cuba-drone-threatsources-say/article71870412.ece",
+       "title": "Trump was briefed on Israeli intelligence asserting a Cuba drone threat, sources say"
+      }
+     ]
     }
    ]
   },
@@ -214,52 +440,62 @@
     {
      "title": "How life could survive Mars' harsh conditions",
      "summary": "Recent Mars missions have detected organic compounds that raise the possibility of past or even present life on the red planet, although their biological origin remains unconfirmed. A perspective published in PNAS Nexus explores five adaptation strategies by which life could persist under the harsh conditions on Mars.",
-     "source": "Phys.org"
+     "source": "Phys.org",
+     "url": "https://phys.org/news/2026-12-life-survive-mars-harsh-conditions.html"
     },
     {
      "title": "TB 26-11: Woven Fabric for Use in a High Oxygen Environment",
      "summary": "For more information, contact Kamili J. Shaw, Langley Research Center, kamili.j.shaw@nasa.gov. Download PDF here Flammability test results are reported for a commercial off-the-shelf (COTS) woven fabric for use in elevated oxygen environments anticipated for future lunar and Martian missions. A grey twill woven fabric from Techs Santanderina in Spain composed of 93% Teijin Aramid Teijinconex® […]",
-     "source": "NASA"
+     "source": "NASA",
+     "url": "https://www.nasa.gov/centers-and-facilities/nesc/tb-26-11-woven-fabric-for-use-in-a-high-oxygen-environment/"
     },
     {
      "title": "NASA’s Artemis III Short Stack Tanking Test Countdown Explained",
      "summary": "Before the Artemis III mission sends NASA astronauts Randy Bresnik, Andre Douglas, Frank Rubio and ESA (European Space Agency) astronaut Luca Parmitano to test a series of rendezvous and docking objectives in low Earth orbit with test versions of commercial human landing systems, the launch team at NASA’s Kennedy Space Center in Florida and supporting […]",
-     "source": "NASA"
+     "source": "NASA",
+     "url": "https://www.nasa.gov/missions/artemis/nasas-artemis-iii-short-stack-tanking-test-countdown-explained/"
     },
     {
      "title": "2026 NASA Engineering & Safety Center Honor Awards",
      "summary": "NESC Leadership Award Janelle L. Coutts In recognition of outstanding technical leadership directing chemical, materials, and thermal assessments to advance cross-agency collaboration and decision-making. Susana P. Douglas In recognition of visionary leadership advancing NESC commercial parts assessments and recommendations, transforming NASA’s agency-wide parts acceptance methodology. Dr. Jessica A.",
-     "source": "NASA"
+     "source": "NASA",
+     "url": "https://www.nasa.gov/centers-and-facilities/nesc/2026-nasa-engineering-safety-center-honor-awards/"
     },
     {
      "title": "Forming planet WISPIT 2b shows moderately eccentric orbit",
      "summary": "Studying protoplanets, also called planetary embryos or \"baby\" planets, is essential for understanding how Earth formed and evolved and how we might search for life beyond Earth. To accomplish this, astronomers observe and analyze protoplanets in exoplanetary systems that display characteristics similar to those thought to have existed in the early days of our solar system when our planets were forming and evolving.",
-     "source": "Phys.org"
+     "source": "Phys.org",
+     "url": "https://phys.org/news/2026-12-planet-wispit-2b-moderately-eccentric.html"
     },
     {
      "title": "Snowy Chicago",
      "summary": "A wintry landscape surrounds Chicago, Illinois, along the southern shoreline of Lake Michigan in this Dec. 16, 2026, photograph taken from the International Space Station as it orbited 259 miles above Earth. The Little Kankakee River (right) seemingly cracks through the snow-covered ground. Keep up with space station activity on the International Space Station blog. […]",
-     "source": "NASA"
+     "source": "NASA",
+     "url": "https://www.nasa.gov/image-article/snowy-chicago/"
     },
     {
      "title": "Unusual high-energy nuclear recoil leads to a theory that proposes a new fundamental force",
      "summary": "Dark matter has mostly been an explanation for the universe's excess gravity, which cannot be explained by the observed ordinary matter. So far, no experiments have actually found dark matter particles.",
-     "source": "Phys.org"
+     "source": "Phys.org",
+     "url": "https://phys.org/news/2026-12-unusual-high-energy-nuclear-recoil.html"
     },
     {
      "title": "11 Engineering Milestones to Expect in 2027",
      "summary": "Sunlike Fusion Reactors Practical fusion reactors have been an elusive goal for decades. But in 2027, two test facilities may finally demonstrate net energy generation. In Devens, Mass., Commonwealth Fusion Systems plans to switch on its Sparc test reactor. If successful, it will be the first fusion reactor from a commercial company to reach this milestone.",
-     "source": "IEEE Spectrum"
+     "source": "IEEE Spectrum",
+     "url": "https://spectrum.ieee.org/engineering-milestones-in-2027"
     },
     {
      "title": "Giant radio bubbles offer clues to the origin of odd radio circles",
      "summary": "Astronomers have discovered two large, overlapping radio shells around the elliptical galaxy LEDA 217397. Each shell has a radius of nearly 114 kiloparsecs, or roughly 372,000 light-years. These structures may hold clues about the origin of mysterious faint radio circles, known as \"odd radio circles.\" This kind of finding could help connect different types of large-scale radio structures and reveal the origin of odd…",
-     "source": "Phys.org"
+     "source": "Phys.org",
+     "url": "https://phys.org/news/2026-12-giant-radio-clues-odd-circles.html"
     },
     {
      "title": "Gravity shapes seafloor volcanoes on ocean worlds",
      "summary": "When we think of ocean worlds, we often think of Earth since that's the only planet we know of that has oceans. However, while Earth has surface oceans, there are several planetary bodies within our own solar system that have subsurface oceans that could be teeming with life as we know it, or even as we don't know it.",
-     "source": "Phys.org"
+     "source": "Phys.org",
+     "url": "https://phys.org/news/2026-12-gravity-seafloor-volcanoes-ocean-worlds.html"
     }
    ]
   },
@@ -270,52 +506,270 @@
     {
      "title": "Marvel Studios Is Building a “Canon Map” Database to Help Screenwriters Navigate the MCU’s Massive Continuity",
      "summary": "",
-     "source": "GeekTyrant"
+     "source": "GeekTyrant",
+     "url": "https://news.google.com/rss/articles/CBMizwFBVV95cUxQOUw4Wk9zeW9qcW4xWUdFVWd4Q3I4bUZrSzZrM0I4Q3RhSjhRRmJIRnQzX2xudmJJUGRURHlUVG1rRi1KRWFXZVpOUGdUanlaVHI5d3pOTktuUk9JbVpucHZRSmxlSk1CSzU3U2hLbnRPZ1JYSl9Ib3hDczl2X1NWOU8tTGtvd3hyTWJkcE94TzNFeHVHbHE2cnNUeGxSUlI4ZnBTeU5XSE1wTFY3c1h6dlFMaVh2TnZ6UWhCeks1cHUyQzVxYmZYWU03NlpZNG8?oc=5",
+     "also_links": [
+      {
+       "source": "MovieWeb",
+       "url": "https://news.google.com/rss/articles/CBMib0FVX3lxTE5GZnF0dVV5T3FFSlVIN2dvS2pVcF9BczQtSmFFUFJpZ1hCZkV0a1luZlNvN3RJUTBPa09VT09BMDFSbWFyZzlGV1lkdzBUVEpOUzZEbUV1MFZ6aFZ2MmtVVzE5UHZ4eXg0X2FxTGVFMA?oc=5",
+       "title": "Marvel Studios Officially Developing \"Canon Map\" for MCU Ahead of 'Avengers: Secret Wars' Reboot"
+      },
+      {
+       "source": "Bleeding Cool News",
+       "url": "https://news.google.com/rss/articles/CBMilgFBVV95cUxQNFNHYmNuaGJTRjlENW9jYjVGNFFOS1BONU9BaVl6QVRXT3hLQzRXRHo3MUcwOWVlUWRTU05MaWFuV1BWNWN1bzdqN1g5MjY3MmhWaHk3Mm1FOGwwcmdDdFB1bVpwaGNwazJYS0UwOFhrbEVEZkpCaVlwMnVWdnlmVURTVVYtSkRTbk5QUWR0cVlmcW8yMFE?oc=5",
+       "title": "Marvel Studios Head Feige: \"Canon Map\" Exactly What The MCU Needs"
+      },
+      {
+       "source": "Diario AS",
+       "url": "https://news.google.com/rss/articles/CBMi1wFBVV95cUxQdDRNZVRvSVNGSEhxTVBkQ19JTFhyTWtfdW9iY1lxT29DN0M5QTQ3SnJPaXMtcFZSQWsxdG9NZXRnZUhIM0NvdEprbjFwNkhjTE5XU2RDV3VPeE1Kc2xsV1hEWVc1YW9NaFVyRzdQZW5ncVlNOWg4ZVZBNHk0LUFUc2pnOWF6WHQzTkxEYkZWYjMtZnpLMVpPSW1tTzVYWXhIZFdncFU4ZnpvMEF1YUFvbGljSE5wTmMzNi1jNVZDWC00bjRpN3dKWGJBS0VVOGFMYk1yWW9zNNIB6wFBVV95cUxORGEzWWhUWVZtbFRBcVZ4cUEzNFpvcnBsYUxHN2tOTnVJa1Z4LUVnejYyTGFicTlUaWlpdmpuYV9hR3Z4bXlUNHByWUxaQ2tvcU1ZbGZKbVdMcXp0X1hlbE1lSmNDZVhKOGZWdFZjRjBfalEwUkNkUjMyaGxRa21ZWWlqblJNTEE2bTRuMEtRVnJnTDZVazIyb0hnUU9hSWtmMDVGaVNXRmkzYWpxMUpZdGFmYXN4NXl4N0ZyeGVUMXpianBZVHJlbGJublMzU2wwLVN4ZzJxaTBkVG4xRVNKNTZkMEVaS21wci1F?oc=5",
+       "title": "Marvel Studios is developing ‘Canon Map,’ a tool to keep the MCU’s stories and timeline consistent"
+      },
+      {
+       "source": "Mashable India",
+       "url": "https://news.google.com/rss/articles/CBMizAFBVV95cUxNQXZmeWp1WTh5VC1ndXd0ZVRtU3FhbGZKb190OVBGbm5TOWlHQXFMS3hfeDJLQnRTVU5YUVRzaXZFUzEzUktVSTcyU0t3SmV5b1l2N196Mzd0TEQxQm5wYWd6enh5SjE0a2pQWF9BbkR1bjQ4Z09CRnIycEV5VzVKdmJCU2dZY3dPZEFtZFl5TFhwVnJHWThIRjE4MzltLUlLWE1rUWxxSTRhckY1WUR0OTI0M2J5bm5GVUw1TUd2N3dCbk9UOWhYdUNrcWU?oc=5",
+       "title": "Marvel Studios Develops ‘Canon Map’ Software Tool For MCU Screenwriters: What Does It Mean?"
+      },
+      {
+       "source": "The Verge",
+       "url": "https://news.google.com/rss/articles/CBMitgFBVV95cUxPSVZ4bVhmbEd3WDN2cXA5c0ZYdnVnTGVpS3BJYl85NnBia3JxdThpa0QxSm15UHZRNF9DUGI3UnNlQ3dQV25iLWtnWlNtUWFGQWZuWjRzRnJaRWpxMlVqT2NvS1djYWNtTVFFcVJsalRlajR1dXBrU19PSmlYTDdqay1TbUtSSkNXdGtHM3lrcTA2cFJoOTU2eWh0UGRTaXU4QTEzWldhbnB0T0tYeHpUVDllUk9pZw?oc=5",
+       "title": "Marvel Studios is building a “Canon Map” to keep track of its own lore."
+      },
+      {
+       "source": "Variety",
+       "url": "https://news.google.com/rss/articles/CBMipgFBVV95cUxNeXZCT3pONVAydDFSZ2JLVGlqbG9Hdmx0dDVwTmpLZVNFaWJMdWJDYm01cWd3S3U1X2NJUHlBV0JoTWd3X1luYlFuVFdLcVZfU0pzYU1zUEFoT2Q3YU9ER1dibWNXSkE2NWJJSVFNWU9LS3FFb2ZxS1czZUVjanVlN05nN2VkSkZoSWxRazFvdmlOWlhvMFdEek1MWW5XTmF4RnBKLWpn?oc=5",
+       "title": "Marvel Is Developing a 'Canon Map' Database For MCU Screenwriters"
+      },
+      {
+       "source": "Dark Horizons",
+       "url": "https://news.google.com/rss/articles/CBMic0FVX3lxTE91emIwQXdaNF9JLXZzbTRrSURIck9rcWhra21yVDJrcEh1MU4yenpXNlVuRXdwc0swZzNucGFpWjZieU1rcE1kNXdGWHhpMG9tTEdsNFdHZlI0UlM5Y01KUlQzbmRVQmtndHlyMm41Si0wWms?oc=5",
+       "title": "Marvel Studios Plans ‘Canon Map’ Tech"
+      },
+      {
+       "source": "IMDb",
+       "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE9tYWVUS2VHVTEzbFBNQ0tsR0NfaWhQUkE4U0lhb1NhVmtlN0Vsdjl5STByYVNobzlCWm1DS1EtSGstQ0xUX2JGMVE4XzZ0UG53ZmltcER3Qjk2NFlQZWVzTjl1OXlzZw?oc=5",
+       "title": "Marvel Studios Is Developing a ‘Canon Map’ Database So That MCU Screenwriters Can ‘Pull Up, Access and Reference Anything’ in the Franchise"
+      },
+      {
+       "source": "JoBlo",
+       "url": "https://news.google.com/rss/articles/CBMiTEFVX3lxTE5sR0tQUUpXdEhDeVlOYXA5SjkweHV4X05oQ2V3UlBzek5LblpsN0VNUFg4cngzOW94ZHVhamFNNml2UWpOenk5aU9hWkbSAVJBVV95cUxQekczOERNTEZZdVJDOG91RzBpbXFVTDhRZkszOFkzdU9ReGprcWZFUEdtRVE1N3VweHNpTmwxUjBuai1vTE55dzVPblFZUGJ2SnBn?oc=5",
+       "title": "Marvel Studios is developing a Canon Map database to keep track of MCU continuity"
+      },
+      {
+       "source": "Hindustan Times",
+       "url": "https://news.google.com/rss/articles/CBMi9wFBVV95cUxPWjF2WlcxNjlQWmlLOUZHc2NhNG5KZGlOZEJrLW4wRDZjLUxOaWRwY2VWejRhOXNGaUg0OVF5ZGlWelZ4Vzk3LTM0T1FqUWQ3VTRyOFJWeGo1eU5GVUwzcVU4LURfb2NwUWJ6TjA2azhjMGs3UkZPNDdfdFRMVDU0TVNFeVRiN1RkMzB2SDJxOHotZzQyT1lkblhSRjQ3V1FUOGJsTmF6S0xSLW5MWTdWUWw3N24xbUJEcXNyU2dzLWpySU10V0RnZ1NUdDJ6UThsYXlFVzktcUtsYmdodzlmS0tMZlAwOGFQTFVxdDFKaGRFdkd3a3Fr0gH8AUFVX3lxTE5neVY2ZFI2cGYxcm1tdFE3UXNLekIwdDRDdURvbV8xdHBsQUFWa0U2aHVKbmtWbGMwNTFRM2w5cXhzVW5GX3lFWGt2V1R1aWdwclh6YndqbkFRTjRJeXdZU1ZnVG9UQTNrbzE5ZlFjWnRqN2RWRk1Bb3lNQXI2QkhFLWh0bkJvcHl1X1VlZzdETW1fajZhNDN4bVVVanhJVTNxMmRzOTA2R1AwUjRlWWEtX0tkSGZCejh6N0dyTHE4bXZGU0NjTkdHM2w1N0I4OTlIT0s4dTBrb0ozOWdfRURaa09VcHhKYjVVRUJrSm5fQkp0cjBrSm5UVXpMaA?oc=5",
+       "title": "Kevin Feige says Marvel Studios is developing 'Canon Map' database to track MCU continuity | Hollywood"
+      },
+      {
+       "source": "The Times of India",
+       "url": "https://news.google.com/rss/articles/CBMilAJBVV95cUxPbEtTRktQQTIxVmlyVmx4cm53N2NEMm5pX1RlamxKYkd0UUUtOTRHQ2UzY2ItcExTRUpNMWo5bHNmN0lZeDdHNUtYTzB5ako0dVB1eHowc0doczFIU1ZRdjlUNVE3eFk3eGQ1N3VQYk1oYVJfZ2pCemljTkRISl9ZX21UTV84X1VyMXRMM3kyN05meXg3OXVNRFZhYjFGcEx0WUt2NDJ1TmI1cnNPSmp5bnpkWmJJbHNvQzlseWVfdENMM2NDa2ZYTjFzRTdITl9pVlhRZnB5S05rcElURjRSQm1YcTM3WGFHeGUzMS1Nb1MtUllNTUFDekQtamJDTGxtcTRmRnAyUWM0X3IwMDV2dFhVeXDSAZoCQVVfeXFMTzRBV1dZMzZTZjgzTDRlNzdvU0VycDd0a3VRdF9rN1ZDdVpRaktFcnpaSTNyN0poRW13X2RpeUZxWFA5Y0szTUhNTWV3VG9kaVRnU3dWanZ3YV9lU2pya3p1QkVqY05CNXljcllVNjZETnljQVJ3ajU3a0g5dGRvby1iRlZIdXZYVDByZFdKMXo3ZVlPRUJtZzlpRUJyLXZ3Skl1TkJyRGhadUNjVkoxQVlLZ200Zkp1LWJIcEo1U2MtSzExNkx1bnZNV1R0akZxd1p1dXN4RDBGTFdNSzZNMllNdE0yNE5VZUZLQjVHOUZZQVNBODdsQkRwa2NFWDhWTjgxQnJLWHBzVm5td1JUYUJxTFdpRTlvaGR3?oc=5",
+       "title": "Marvel Studios developing 'Canon Map' database to help screenwriters track MCU storylines"
+      },
+      {
+       "source": "Telegraph India",
+       "url": "https://news.google.com/rss/articles/CBMi4AFBVV95cUxONGR5c1R6YUNoSVgyVjlqZ1dmQ3VOQkNINDJtWFdBWkFXajA0bUppQTJ1VUI2STAtRU5CZEpGTTJYRy1qeWR5SUFud1FSd2JNcTNGejlEMFR3ZmxtN2M4bnI2NUxvUW9qcFE2QzhRbnpOSGdtM01MenptaVo4czFPU0hVQjNQTjFTMFF2YUN6U2RRR3JRT3F4dnBEWGtORUVHdFlFSUdKTnFzbGI5c1JPOW04eXpkQmItMXUyOUJLZGRSWlJ3R1ZhODVOVVFyWThKeWprR2hJX0JqOEVaNkRDdNIB5gFBVV95cUxPd3FPTk1hTC1tQ1lFV3llWFQ0cnl3Q2pxZzdFZG83OFZJUGtpekdNdTN6UXpsc2ZnSmg2Z0VLcklxNVdKMmxZa0l2d0lfZWlJZW9iUS12Y3FCc1ZtM2xRMUpNWWVEMVFvdkVKN21IQ09ic1ZoTGVaM09HcWxrX3otSGVabnpYOHNIeGR3OUVSd1ZzcThqYnlJYkhqTExybGQyVE9uTm1CRF91QzVRUV90YWEwX3U2UzV1VzZCMHprdXppTWhZajZ1TXZ6Ykd6U3N6OG8yRlVNYy05NkI5Y1A3bXdCZFNrZw?oc=5",
+       "title": "President Kevin Feige says Marvel is developing ‘Canon Map’ database to track MCU continuity"
+      },
+      {
+       "source": "primetimer.com",
+       "url": "https://news.google.com/rss/articles/CBMi1wFBVV95cUxNQi1sa2FseEc4MzVNZjFOR3hJQXZBQkgtQ21wZlp5U0hXazlfdlJ0R1U4aWRGMU9EbVZ2ZXF5RjZObktkTE5EVDRsOVFzN0IxUDBnQWNVRnlVYmQzSXB6Y0w0bWJXbUxZcmdnek1YbTJqazVqbkVFNDN0V3hOdGlvcERkWmlBSkI4WnZpbXRPTV9HOTREYjlYUldmYTZQUnJ3RTNpZzlfY1BHYzdrcWpVcmViTWdZdzBHZTJwN05vdm9RTTFZNlZXcV9ZVDZNYjk0anc2Vmh2dw?oc=5",
+       "title": "Marvel Studios is building a Canon Map database so MCU screenwriters can easily track every franchise detail"
+      },
+      {
+       "source": "Periskopi",
+       "url": "https://news.google.com/rss/articles/CBMingFBVV95cUxPcXo0RGVuaVlXbFdYRTFqbmZoSjhRbFc1OFFXWkV6OVBhX0tGckVneVlsWnExWUM4RnN0RldtdXAzeGx2VHBMMDhNbmcxMlRheTY4RnA5aE5nQS1Ccl96VExpM0E1Vjh1cWR6QW5JYVhudVlyV3htTEh4VXNnRVFjMnJnamh0Ujhya3AzYWF1QWJpUnNUcG1kNW82TnpsZw?oc=5",
+       "title": "Marvel Studios is developing ‘Canon Map’ to help MCU writers navigate its stories"
+      },
+      {
+       "source": "Zoom TV",
+       "url": "https://news.google.com/rss/articles/CBMiuAFBVV95cUxQNkEyOXZOUFBJajllUUJuRU1wWTR4bFR4b2hhVlZpRmFpbGx0ZHNXU3RkRkZQbjVQTW5pWGhGSTdFVWg3UGtuOTE5Um4tdEM1R1BIRnRkX0oyTFF1YV9kMmg5Z19SVnBydkwyOHI2NlB2SWR2dG9tbHgzVnBjYk9GcnU0UVZEOHAxcExHem5FWnE2SGZTUUtISTc3ZW1rX2dfaThGUktxcjdQc3Njak9tOGp2ZzFQMkpT?oc=5",
+       "title": "Kevin Feige Reveals Marvel Studios is Building 'Canon Map' to Manage MCU Continuity"
+      },
+      {
+       "source": "The Post Millennial",
+       "url": "https://news.google.com/rss/articles/CBMiswFBVV95cUxPek91R3lFVjhlTEtMTHNrbnVYSmdjUFZVdFB6alh2MUFMYW9ENkFyczlPem9XZTBJcHFsTTFBdGRLWFU2cGZrZHBtUGlPcGRhYmZWdnA1VW5nM2dwUWkxZmlSVHN5dGY0dlNndXJRcVRJZHNSRy1QNzNuT2xRdHBTNllvblpnaFA1SHF1TEpoM0RFV2lsRXdUMklMRGlyQ3VoSEkwSDVLVlI4YmVBend5ZDJNSQ?oc=5",
+       "title": "Marvel Studios making MCU 'Canon Map' so screenwriters can track lore, details"
+      }
+     ]
     },
     {
      "title": "'Pirates of the Caribbean 6' Gets Major Casting Update as Johnny Depp's Role Is Revealed",
      "summary": "Having made his movie comeback in Ebenezer, Johnny Deep is reportedly in talks to star alongside Margot Robbie in Pirates of the Caribbean 6, but Jack Sparrow's role will be smaller than usual.",
-     "source": "MovieWeb"
+     "source": "MovieWeb",
+     "url": "https://news.google.com/rss/articles/CBMidEFVX3lxTE1kQkQzYWVhZkZ3Mjh6cExSZkJENjd5c3ZqZW9TaEd6azRtV1lkck1XSWZQQnhLWTFEVGxWYndhb2I4M2RSNzE1dVBKV2tIdzhrdlF2U05xMExyR2dlWFFuM2xtZlVqdGN4Q3BEa2RSSVRIaGE5?oc=5",
+     "also_links": [
+      {
+       "source": "IGN",
+       "url": "https://www.ign.com/articles/pirates-of-the-caribbean-6-will-reportedly-see-johnny-depp-return-as-jack-sparrow-in-smaller-but-essential-role",
+       "title": "Pirates of the Caribbean 6 Will Reportedly See Johnny Depp Return as Jack Sparrow in Smaller but 'Essential' Role"
+      },
+      {
+       "source": "CBR",
+       "url": "https://www.cbr.com/pirates-of-the-caribbean-6-johnny-depp-margot-robbie/",
+       "title": "Pirates of the Caribbean Reboot Eyes Johnny Depp's Return With 1 Major Change"
+      },
+      {
+       "source": "Men's Journal",
+       "url": "https://news.google.com/rss/articles/CBMi3AFBVV95cUxPU0VtSzdYTmhXcVRha3VvdDBSSVFJSFVrekhMOThINlJCYmhNcExkLU5pNmRUaWwzbnRsMDZYSTdiMkt4d1FobUowMFFxMFU1bG5rUVp5X0hQX3paQ3dYRk5aUUVLWXp0LTEtcXktbEk3RG1JR181WnJ2TFpPWS1xR3hyMWZicktoQ1plVEtqamNzUG11Tm1Nb1E4UG15NnBZWm1pc0R3eVBTczFPQzY4Zm0zR2pMTk4yM0hFS0VNcWlLaVdUbTJiaUc1VlV3ZmdzYmh5U084bXNSQUIx?oc=5",
+       "title": "Major Johnny Depp Casting Update as Margot Robbie Takes the Lead in New 'Pirates of the Caribbean' Movie"
+      },
+      {
+       "source": "ScreenRant",
+       "url": "https://news.google.com/rss/articles/CBMijgFBVV95cUxNeWp0MkZoU2RKcXN4OEM5LVdvSGZudGxtVjJ6Umo5V09DUGVBQW9aTEpiRVJHUklOV1ZrX19KakowVXNNa2xDQk9JNndReDdxcWZLLW1LLXJzM1QwUFppby1jU0lvTmxwMTJhT182c250eGtMc0tPR0tfZV9MQUp3YnE3Q3Y4WjFfOGdpSDF3?oc=5",
+       "title": "Jack Sparrow’s Pirates Of The Caribbean 6 Return Gets New Details In Casting Report"
+      },
+      {
+       "source": "ComingSoon.net",
+       "url": "https://news.google.com/rss/articles/CBMitAFBVV95cUxNYnE4R0h1dGoxVkM1VFpxQUhQNjJYVmhDdlB3VFk2cG1UWTFvNWZ1c2NtVXVvU2tnV2Qyc2lvWEZXQmxRVW9xUW9icVE4TTVQdi1EenhOSm9wdFd0bDJ1aGM4U25TQTVuOHVLdTZPWDh6bjU2dmJ2MXNkV2lfM0tnbUJmdWNWVjJvQUNrc2MtUHpqZFJQRHA5ODc2WGt6M3RPVjZhTnMxWU5GeFZhNlVCYmk3OU7SAboBQVVfeXFMUE5ZRS1xM21jTlM3WWYyQ0F4NndCUDF1OU16ajZtSUFYdVU2Mnk4ZDRacVRDZ0FYU0JjTWVOZ2trQkRndmdSNElEdzJlM2lsQzBTNDNRRG9ESFUwdUs3UVNqemc4Sk1RM2tlbV9ETklxbjFDTmt0X3VnY2ozNkZjclRucmJ6X19rOFJzU3FSZEZBZHlQS0tuMGRCSGh6OUZMdDZjc01FZkxJVVVEd2NkLVM2R3N3MGRsdlFR?oc=5",
+       "title": "Pirates of the Caribbean 6 Casting Update Adds a Twist to Margot Robbie & Johnny Depp Movie"
+      }
+     ]
     },
     {
      "title": "Ghost Rider Casting Update Reveals Big Plot Point for Ryan Gosling MCU Movie",
      "summary": "",
-     "source": "SuperHeroHype"
+     "source": "SuperHeroHype",
+     "url": "https://news.google.com/rss/articles/CBMiqwFBVV95cUxPYmFURW9md3c2NWVFMXpMYkZfOS1XT2syQXdVdUpwcWU4M3ZfNUViLXd4VDYwdFdadUp4NUpjSnFLNVIxdy1zdDV0Zm5LenlxM21BSWNaeGkwLWFzamd6dmhGVzFiZWxiZ3ZCUzUzaVV5SlVwakFJeWJCcWViOHk5cUV3ek0yd3A4Z0d6dkpUSTlEZnVaZVZvTmROUUt0ZFJNMHB2c09manR2a2fSAbABQVVfeXFMTjJqejlaMERRRjNtTU9rTEZCSTFvT3VfOGdxV19BRk5IUWxzXzFObW92NU90YS1ZclBhaFlZc2VtVHllaTZEYURZcm9WR0pxaDNnRllqTVQyLVN1SGxaX25mZWJkMkR0cDdHeVlQRTFhZlY4Ti1pcmczZzl2M011RDNmTlFmb3ZZOWNHdEZraGM2bGw2TDhfQ1Q2VHk3ZEtpU1ZMaURDZ1lhNHhjZVBhVFM?oc=5",
+     "also_links": [
+      {
+       "source": "Hollywood Life",
+       "url": "https://news.google.com/rss/articles/CBMioAFBVV95cUxOLVNpRU8zNUdUd2x3V3lvUGpkSW5aeGoxNzZld0dnSXZxN1RNY19Kd01ycU9MZ3FNYlAteHFNNTd6YTdYeU44cFcxekpLS1pWUHlGNEdNeVhfaTRxNlB3dVVYb3gwbmdqLUtJSEVLNVpCZDVfckRoTkJtNmpXTGFXQlRvVGNUTXktVkw2VGpKZmFZcHNIRmpuYkJKMnB1bC1S0gGCA0FVX3lxTE1YUU1MTzhra0tRNWNMVmVTdFRKYm9xTmpiZXBlYlM1cjRVRXhoZXdBWjBlLTUxdWJ5X2xmdjc3d0RFNHc2YmVRWWYxV05Va3cwMnJtU2pQTF9sT1gtc2ZJT3ZfaWc0NVRGRm53Uy04eW5zaVNXcF9BU253R1JvRGRxSkU1LXZ2a3doZWVqX3ExTncwbHc5dXQ1V0dEZXJPWTdtT3VxWXdjTlgybXc4NllQVnQtTVhVZGJ4OUxTTXBFaXFfU3k5N2REUnFEdWxINDVqcjJqQWZpaFFyYjY5aXhRd1U3OGlXb0pFbnNJcUwzZ3B2ajJ3b3ltaEcya25WX1J2SnFNV1N6MDFWRy1kaTJxaktVRjR0RF9LazRuZjZqaFBlMFN2LXJ6dWJWSEZQcDljZjJ2NG5kVkJOWkRNa2VtdE9KRUR6UXRsdVhkYmIzVnpJdG1PSkdjZjdoVVVyejVCeHVCcnlxaWE4YjR6dE53dVBJNktIdWdqUzVzRkU0QzVB?oc=5",
+       "title": "Ryan Gosling’s ‘Ghost Rider’ Movie: Meet the Cast, See Release Date & More Updates"
+      },
+      {
+       "source": "MovieWeb",
+       "url": "https://news.google.com/rss/articles/CBMicEFVX3lxTE5HLUZsZmpRNUpSaENVT3poVWhCbjdGaVU1VUp3VDhGclZFMmU0MWdJR0UwUnR3WmhCc2xlLXV2VVJLbFZONFRiQW5keG0yR0JqSVRPSnlCV3ZtTlVoQ1dpdG9TUks0NzNMRXhqX3lqTXA?oc=5",
+       "title": "Ryan Gosling's 'Ghost Rider' Villain Confirmed as MCU Reboot Eyes Next Major Casting"
+      }
+     ]
     },
     {
      "title": "Rose Parade Postponed For First Time Due To Torrential Rain Pounding L.A.",
      "summary": "(Update with Tournament of Roses statement) The Rose Parade has been rained out. With a mega-storm hitting L.A. County in the final days of 2026 and the first day of 2027, the 138th procession is being postponed for the first time in the event’s history, Deadline has confirmed. The plan at present is the Pasadena-based […]",
-     "source": "Deadline"
+     "source": "Deadline",
+     "url": "https://deadline.com/2026/12/rose-parade-postponed-rain-los-angeles-1237260415/",
+     "also_links": [
+      {
+       "source": "Variety",
+       "url": "https://variety.com/2026/tv/news/rose-parade-game-postponed-rain-pasadena-1236986155/",
+       "title": "Rose Parade Postponed Due to Severe Incoming Storms"
+      },
+      {
+       "source": "Hollywood Reporter",
+       "url": "https://www.hollywoodreporter.com/tv/tv-news/2027-rose-parade-postponed-first-time-storms-california-1236787672/",
+       "title": "Rose Parade Postponed for First Time as Powerful Storm Batters California"
+      },
+      {
+       "source": "The Wrap",
+       "url": "https://www.thewrap.com/culture-lifestyle/culture/rose-parade-takes-first-ever-rain-delay-as-l-a-braces-for-severe-thunderstorms/",
+       "title": "Rose Parade Takes First-Ever Rain Delay as L.A. Braces For Severe Thunderstorms"
+      }
+     ]
     },
     {
      "title": "X-Men: Marvel Studios' Reboot Will Cast These Three Key Mutant Heroes In Early 2027",
      "summary": "",
-     "source": "IMDb"
+     "source": "IMDb",
+     "url": "https://news.google.com/rss/articles/CBMiZEFVX3lxTE5HbXFSV0dYWXNMZXE1blVvNmhYcUpQZE9nZEFteWFzcVBJQVU0VW1Sdy1Icy0wN3N3UEoxbnEwMVNnRHJwb1Z6NUxOeVBrOFR3Mk9DWXdjMk1PWV8xdzdSSEdoaGM?oc=5",
+     "also_links": [
+      {
+       "source": "ComicBookMovie.com",
+       "url": "https://news.google.com/rss/articles/CBMivwFBVV95cUxPTGMtMEdCYmwyUDZkb2ZYOGZyT1J2QklCX2NrTHlzZmY0VUxacU0wUVpKV19BZmNjelNleHY0cnQzMTRHUzJkMWkyREJmSDRfOUV1SzQ4bVZCRXRCSi14N0czandQYXh1SnRna0RWekt3cnh6Q3NlMEU5ZktmRm9tMGFKVV85OF9ibDFCeXN3NHVnS3lBTExsbU1IcnVPLVp3UVNBRGluODVneFdUNXRBR2NMeTdsNDRpWTVrQ09ZMA?oc=5",
+       "title": "X-Men : Marvel Studios' Reboot Will Cast These THREE Key Mutant Heroes In Early 2027"
+      },
+      {
+       "source": "SuperHeroHype",
+       "url": "https://news.google.com/rss/articles/CBMigwFBVV95cUxOZHBwdmNhZTB0a0s4al85V2FaRV9Ha2lZUlN2NmdKcUZNU29nT3l1ejdsU2d6NnZPblY3T01GVDFCcHN5bVRKcVB5N0YwdURCSk9JbUNCWW9Sa2xHTEtFd3g2NGdHc1VrVm1BMzIyVEpxb1llbzhEZmxZS1BHWExTejh0a9IBiAFBVV95cUxONVRrUDEtazVsNmRhTkp2eWFxUkJMQXJndjVsSm5OVEdhajd1UXpYOHhoLTloUnA0VjR3aFdUQW1sUmN6NFZ0V2lTM05vM1JzS1RCOVRSTGg4S28xWTBRdmwyZDczWVAyNWFtd0YxdE5uNmxINHZnLWNQTGNJTmxFZjYyMjJNU3RL?oc=5",
+       "title": "X-Men Casting Update Confirms 2 Major Mutants Are Being Recast for MCU Movie Reboot"
+      }
+     ]
     },
     {
      "title": "Netflix Wins Christmas Day NFL Showdown, Bills-Broncos Set Christmas and Streaming Records",
      "summary": "The game drew 36 million viewers, while the Bears-Packers game averaged 30.3 million, topping Fox's Seahawks-Rams game, which drew 25.6 million.",
-     "source": "Hollywood Reporter"
+     "source": "Hollywood Reporter",
+     "url": "https://www.hollywoodreporter.com/tv/tv-news/netflix-christmas-day-nfl-showdown-bills-broncos-ratings-1236787651/",
+     "also_links": [
+      {
+       "source": "Variety",
+       "url": "https://variety.com/2026/tv/news/bills-broncos-christmas-game-netflix-viewership-record-1236986544/",
+       "title": "Netflix’s Bills-Broncos Christmas Day Game Scores Record 36 Million U.S. Viewers"
+      },
+      {
+       "source": "Deadline",
+       "url": "https://deadline.com/2026/12/record-breaking-nfl-football-christmas-day-netflix-1237260298/",
+       "title": "Record-Breaking NFL Christmas Day Game Caps Off Big Month For Netflix"
+      },
+      {
+       "source": "The Wrap",
+       "url": "https://www.thewrap.com/media-platforms/tv/netflix-nfl-christmas-gameday-ratings-2026/",
+       "title": "Netflix Delivers Most-Watched NFL Christmas Game Ever With 36 Million Viewers for Bills-Broncos Matchup"
+      }
+     ]
     },
     {
      "title": "New Dune film to be released in China despite cancellation of premiere",
      "summary": "The premiere was reportedly cancelled after the costume designer said an outfit was inspired by the exiled Tibetan leader, the Dalai Lama.",
-     "source": "BBC Entertainment"
+     "source": "BBC Entertainment",
+     "url": "https://www.bbc.co.uk/news/articles/cvzeede52dldo?at_medium=RSS&at_campaign=rss",
+     "also_links": [
+      {
+       "source": "AV Club",
+       "url": "https://www.avclub.com/dune-part-three-china-box-office-dalai-lama-controversy",
+       "title": "China decides to let Dune: Part Three play in its theaters, why not"
+      },
+      {
+       "source": "Gizmodo io9",
+       "url": "https://gizmodo.com/dune-part-three-will-open-in-china-after-all-2000858887",
+       "title": "‘Dune: Part Three’ Will Open in China After All"
+      }
+     ]
     },
     {
      "title": "James Cameron Beats Lawsuit Claiming ‘Avatar’ Ripped Off Actor’s Likeness to Create Neytiri",
      "summary": "James Cameron prevailed over a federal claim from Indigenous actress Q’orianka Kilcher, who alleged last summer that the three-time Oscar winner illegally used her likeness for the character of Neytiri in his sprawling “Avatar” franchise. U.S. District Judge Wesley Hsu dismissed Kilcher’s claim of false endorsement under the Lanham Act on Dec. 18, according to […]",
-     "source": "Variety"
+     "source": "Variety",
+     "url": "https://variety.com/2026/film/news/james-cameron-beats-lawsuit-avatar-likeness-neytiri-1236986527/",
+     "also_links": [
+      {
+       "source": "Hollywood Reporter",
+       "url": "https://www.hollywoodreporter.com/movies/movie-news/james-cameron-avatar-character-likeness-federal-claim-1236787534/",
+       "title": "James Cameron Beats Federal Claim Over ‘Avatar’ Character’s Likeness"
+      },
+      {
+       "source": "The Wrap",
+       "url": "https://www.thewrap.com/creative-content/movies/federal-judge-dismisses-avatar-lawsuit-by-actor-claiming-her-likeness-was-used-to-create-neytiri/",
+       "title": "Federal Judge Dismisses ‘Avatar’ Lawsuit By Actor Claiming Her Likeness Was Used to Create Neytiri"
+      }
+     ]
     },
     {
      "title": "No Kirk or Spock? First character details for next Star Trek movie tease a brand-new crew",
      "summary": "Image Courtesy of Paramount Jonathan Goldstein and John Francis Daley are working on a new Star Trek movie, and it won’t feature either James T. Kirk or Spock as a main character in the story. Star Trek is in a huge period of change. Star Trek: Strange New Worlds and Star Trek: Starfleet Academy are both coming to an […]",
-     "source": "JoBlo"
+     "source": "JoBlo",
+     "url": "https://news.google.com/rss/articles/CBMiYkFVX3lxTE9aYmJxWlEwN2dJZG9uSUgzMGd2TkNIbG9DN0hqN2VQMHZHVHVtZ1o1SWJaTFN4Y0pHOG1kdW92aDZCSFNKZkRWUEF2UEZQQ05YVjYwN1ROSFFSSDV1TWNLQ1dR0gFnQVVfeXFMUEh3RDI3RXVxWmhiN01RU3Fra0VFejhqeC0xcWlNVWN1YVZKaXZPOUxHano5dnZBSjdhMzhpb0dIaFI1bS1WRG5GMEFUWE53eEdWQlNGejRJbExXMWFnNnNkNWloU1pKWQ?oc=5",
+     "also_links": [
+      {
+       "source": "ComicBook.com",
+       "url": "https://comicbook.com/movies/news/new-star-trek-movies-main-characters-teased-and-theyre-not-kirk-and-spock/",
+       "title": "New Star Trek Movie’s Main Characters Teased, and They’re Not Kirk and Spock"
+      },
+      {
+       "source": "/Film",
+       "url": "https://www.slashfilm.com/2360313/next-star-trek-movie-character-details-crew/",
+       "title": "Next Star Trek Movie: First Character Details Tease An All-New Crew"
+      },
+      {
+       "source": "CBR",
+       "url": "https://www.cbr.com/new-star-trek-movie-replaces-kirk-and-spock/",
+       "title": "Star Trek's New Movie Moves Beyond Captain Kirk & Spock With 2 New Characters"
+      }
+     ]
     },
     {
      "title": "Jack Kirby Had a Bigger Impact on Kenner’s Super Powers Line Than You Might Realize",
      "summary": "There’s no denying that few comic book artists bear a greater influence over the medium than Jack Kirby. But beyond creating hundreds of heroes and villains for the Marvel and DC Universe alike, “the King” also left his mark on one of DC’s most iconic toylines, Kenner’s Super Powers. In addition to penciling the first […]",
-     "source": "ComicBook.com"
+     "source": "ComicBook.com",
+     "url": "https://comicbook.com/collectibles/news/jack-kirby-had-a-bigger-impact-on-kenners-super-powers-line-than-you-might-realize/"
     }
    ]
   }

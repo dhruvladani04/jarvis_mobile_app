@@ -4,9 +4,6 @@ import 'dart:io';
 import 'jarvis_channel.dart';
 import 'skill.dart';
 
-/// A story as it was read, with its number in the brief.
-typedef SavedStory = ({int number, String section, String title});
-
 /// Writes the scripts that the Kotlin service reads (BriefScript.kt).
 class ScriptStore {
   const ScriptStore({this.jarvis = const JarvisChannel()});
@@ -16,36 +13,70 @@ class ScriptStore {
   /// Asked for the folder, so both sides are sure to use the same one.
   final JarvisChannel jarvis;
 
-  /// Saves the news brief.
-  Future<void> save(Script script) => _write('script', _toJson(script));
+  /// Saves the news brief, and in a second file what questions about its stories
+  /// need.
+  Future<void> save(Script script) async {
+    await _write('stories', {
+      'version': version,
+      'date': script.date,
+      'stories': [
+        for (final story in script.stories)
+          {
+            'number': story.number,
+            'section': story.section,
+            'title': story.title,
+            'summary': story.summary,
+            'source': story.source,
+            'link': ?story.link,
+          },
+      ],
+    });
+    await _write('script', _toJson(script));
+  }
 
   /// Saves the day briefing in its own file, so the news brief stays ready to
   /// play.
   Future<void> saveDay(Script script) => _write('day', _toJson(script));
 
-  /// The stories of the saved news brief, without anything else that is in it.
-  /// Null if there is no brief.
-  Future<({String date, List<SavedStory> stories})?> savedStories() async {
+  /// The stories of the saved news brief, and its date. There is nothing from
+  /// the calendar in this file. Null if there is no brief yet.
+  Future<({String date, List<StoryDetails> stories})?> savedStories() async {
     try {
-      final file = File('${await jarvis.getFilesDir()}/brief/script.json');
-      final json = jsonDecode(await file.readAsString()) as Map;
-      final stories = <int, SavedStory>{};
-      for (final line in json['utterances'] as List) {
-        // Only lines of the news have a number. My day never does.
-        if (line case {
-          'story': final int number,
-          'section': final String section,
-          'text': final String text,
-        }) {
-          stories[number] ??= (number: number, section: section, title: text);
-        }
+      final file = File('${await jarvis.getFilesDir()}/brief/stories.json');
+      final json = jsonDecode(await file.readAsString());
+      if (json case {
+        'version': version,
+        'date': final String date,
+        'stories': final List stories,
+      }) {
+        return (
+          date: date,
+          stories: [
+            for (final story in stories)
+              if (story case {
+                'number': final int number,
+                'section': final String section,
+                'title': final String title,
+                'summary': final String summary,
+                'source': final String source,
+              })
+                StoryDetails(
+                  number: number,
+                  section: section,
+                  title: title,
+                  summary: summary,
+                  source: source,
+                  link: story['link'] as String?,
+                ),
+          ],
+        );
       }
-      return (date: json['date'] as String, stories: [...stories.values]);
     } on FileSystemException {
-      return null;
+      // Nothing is saved yet.
     } on FormatException {
-      return null;
+      // Not something this version wrote.
     }
+    return null;
   }
 
   Future<void> _write(String name, Map<String, Object> json) async {

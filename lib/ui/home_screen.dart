@@ -200,6 +200,7 @@ class _HomeScreenState extends State<HomeScreen> with StatusLoader {
           assistant: _assistant,
           microphone: _microphone,
           onChanged: refresh,
+          canTellMore: _toggle != null && status?.lastStory != null,
         ),
         if (status case final status?) ..._morningBrief(status),
         if (status case final status?) ?_setupWarning(status),

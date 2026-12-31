@@ -1,23 +1,40 @@
-enum CommandKind { next, repeat, pause, resume, stop, skipTo, playNews, myDay }
+enum CommandKind {
+  next,
+  repeat,
+  pause,
+  resume,
+  stop,
+  skipTo,
+  playNews,
+  myDay,
+  tellMore,
+}
 
 /// Something you can tell JARVIS to do.
 class Command {
-  const Command(this.kind, [this.section]);
+  const Command(this.kind, {this.section, this.story});
 
   final CommandKind kind;
 
   /// Only for [CommandKind.skipTo]: one of the sections being read.
   final String? section;
 
+  /// Only for [CommandKind.tellMore]: a number in the brief, or null for the
+  /// story being read.
+  final int? story;
+
   @override
   bool operator ==(Object other) =>
-      other is Command && other.kind == kind && other.section == section;
+      other is Command &&
+      other.kind == kind &&
+      other.section == section &&
+      other.story == story;
 
   @override
-  int get hashCode => Object.hash(kind, section);
+  int get hashCode => Object.hash(kind, section, story);
 
   @override
-  String toString() => 'Command(${kind.name}, $section)';
+  String toString() => 'Command(${kind.name}, $section, $story)';
 }
 
 /// Finds a command in plain words, without internet. It only accepts whole
@@ -74,6 +91,17 @@ class CommandRules {
       ...{'my calendar', 'my schedule', 'my meetings', 'whats on my calendar'},
       ...{'do i have any meetings today', 'what do i have today'},
       ...{'whats on my calendar today', 'whats my schedule today'},
+    },
+    CommandKind.tellMore: {
+      ...{'tell me more', 'more', 'say more', 'more details', 'more info'},
+      ...{'tell me more about it', 'tell me more about this'},
+      ...{'tell me more about that', 'tell me more about this story'},
+      ...{'tell me more about that story', 'tell me more about this one'},
+      ...{'tell me more about last story', 'more about this'},
+      ...{'more about that', 'more about this story', 'explain', 'explain it'},
+      ...{'explain this', 'explain that', 'explain this story'},
+      ...{'explain that story', 'give me details', 'give me more details'},
+      ...{'i want to know more', 'id like to know more', 'go deeper'},
     },
   };
 
@@ -148,6 +176,24 @@ class CommandRules {
   static const _event =
       '(?:meetings?|appointments?|events?|calls?|interviews?|reminders?)';
 
+  static final _moreAbout = RegExp(
+    r'^(?:(?:tell me |say |know |give me )?(?:more|details|more details) '
+    r'(?:about|on) |explain )(?:(story|number|story number) )?(\w+)'
+    r'( story| one)?$',
+  );
+  static const _numbers = [
+    ...['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'],
+    ...['ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen'],
+  ];
+  static const _ordinals = [
+    ...['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh'],
+    ...['eighth', 'ninth', 'tenth', 'eleventh', 'twelfth', 'thirteenth'],
+    ...['fourteenth', 'fifteenth'],
+  ];
+
+  /// What the phone may hear for "story two" and "story four".
+  static const _soundsLike = {'to': 2, 'too': 2, 'for': 4};
+
   static final _skipOver = RegExp(r'^skip (.+)$');
   static const _thisSection = {
     ...{'next section', 'skip section', 'skip this section'},
@@ -169,7 +215,11 @@ class CommandRules {
     if (_thisSection.contains(said)) return _after(current, sections);
     if (_skipTo.firstMatch(said) case final match?) {
       final section = findSection(match[1] ?? match[2]!, sections);
-      if (section != null) return Command(CommandKind.skipTo, section);
+      if (section != null) return Command(CommandKind.skipTo, section: section);
+    }
+    if (_moreAbout.firstMatch(said) case final match?) {
+      final story = _storyNumber(match);
+      if (story != null) return Command(CommandKind.tellMore, story: story);
     }
     // Only the section being read can be skipped.
     if (_skipOver.firstMatch(said) case final match?
@@ -179,6 +229,16 @@ class CommandRules {
     return _aboutMyDay.any((question) => question.hasMatch(said))
         ? const Command(CommandKind.myDay)
         : null;
+  }
+
+  static int? _storyNumber(RegExpMatch match) {
+    final [before, word, after] = match.groups([1, 2, 3]);
+    if (before == null && after == null) return null;
+    final ordinal = _ordinals.indexOf(word!) + 1;
+    if (ordinal > 0) return ordinal;
+    if (before == null) return null;
+    final number = _numbers.indexOf(word) + 1;
+    return number > 0 ? number : _soundsLike[word] ?? int.tryParse(word);
   }
 
   /// The section that [words] are about, or null if none or several are.
@@ -197,7 +257,7 @@ class CommandRules {
     final next = sections.indexOf(current ?? '') + 1;
     return next == 0 || next >= sections.length
         ? null
-        : Command(CommandKind.skipTo, sections[next]);
+        : Command(CommandKind.skipTo, section: sections[next]);
   }
 
   /// Lower case, without punctuation, politeness and extra spaces.

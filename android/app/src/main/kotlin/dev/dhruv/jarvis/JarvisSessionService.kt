@@ -91,6 +91,10 @@ class JarvisSessionService : Service() {
         /** The number of the news story being read, or null outside a story. */
         val story: Int? get() = running?.place?.run { lines.getOrNull(index)?.story }
 
+        /** The last story of the saved brief that was read, or null. */
+        var lastStory: Int? = null
+            private set
+
         /** The sections of what is being read, in order. */
         val sections: List<String>
             get() = running?.place?.lines.orEmpty()
@@ -367,6 +371,7 @@ class JarvisSessionService : Service() {
     /** Has Dart write a new script. Gives null when it's ready, or what went wrong. */
     private fun buildBrief(done: (String?) -> Unit) {
         state = State.PREPARING
+        lastStory = null // The new brief has other stories.
         updateNotification()
         val startedAt = SystemClock.elapsedRealtime()
         background = BackgroundBrief(this) { problem ->
@@ -379,6 +384,7 @@ class JarvisSessionService : Service() {
     }
 
     private fun startBrief(intent: Intent) {
+        lastStory = null
         openSession(brief = true, alarm = false)
         if (intent.hasExtra(EXTRA_SCHEDULED_AT)) {
             announcedBy = Check(
@@ -751,7 +757,10 @@ class JarvisSessionService : Service() {
 
         armWatchdog(SENTENCE_LIMIT_MS, "The speech engine stopped responding.")
         Log.i(TAG, "Speaking sentence ${index + 1} of ${lines.size}")
-        if (waiting == null) section = lines[index].section.ifEmpty { null }
+        if (waiting == null) {
+            lines[index].story?.let { lastStory = it }
+            section = lines[index].section.ifEmpty { null }
+        }
         val queued = engine.speak(
             lines[index].text, TextToSpeech.QUEUE_FLUSH, null, "$generation:$index"
         )

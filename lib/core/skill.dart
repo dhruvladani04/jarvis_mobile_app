@@ -25,11 +25,37 @@ class Script {
     required this.date,
     required this.generatedAt,
     required this.segments,
+    this.stories = const [],
   });
 
   final String date;
   final String generatedAt;
   final List<Segment> segments;
+
+  /// What there is to know about the news in [segments].
+  final List<StoryDetails> stories;
+}
+
+/// A news story in the script, for questions about it.
+class StoryDetails {
+  const StoryDetails({
+    required this.number,
+    required this.section,
+    required this.title,
+    this.summary = '',
+    this.source = '',
+    this.link,
+  });
+
+  /// The same number as in [Segment.stories].
+  final int number;
+  final String section;
+  final String title;
+  final String summary;
+  final String source;
+
+  /// The page of the story itself, if the news file has it.
+  final String? link;
 }
 
 /// One part of a script. Each line is spoken as one utterance.

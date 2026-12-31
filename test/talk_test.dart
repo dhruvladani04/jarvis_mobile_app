@@ -51,6 +51,10 @@ class FakeStore extends ScriptStore {
 
   @override
   Future<void> saveDay(Script script) async {}
+
+  @override
+  Future<({String date, List<StoryDetails> stories})?> savedStories() async =>
+      null;
 }
 
 void main() {
@@ -81,6 +85,7 @@ void main() {
             if (session != 'idle') ...{
               'section': 'AI & Tech',
               'story': 2,
+              'lastStory': 2,
               'sections': ['AI & Tech', 'Finance & Markets', 'My day'],
             },
           };
@@ -157,6 +162,20 @@ void main() {
     expect(done, ['pause', 'next', 'pause', 'skipTo Finance & Markets']);
     expect(find.text('“skip to finance”'), findsOneWidget);
     expect(find.widgetWithText(TextField, 'skip to finance'), findsNothing);
+  });
+
+  testWidgets('the button to hear more is there while a brief is open', (
+    tester,
+  ) async {
+    await open(tester);
+    await tester.tap(find.text('Tell me more'));
+    await tester.pumpAndSettle();
+    expect(done, ['pause', 'say']);
+    expect(find.textContaining('I have no stories yet'), findsOneWidget);
+    session = 'idle';
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    expect(find.text('Tell me more'), findsNothing);
   });
 
   testWidgets('the microphone pauses, listens once and does the same', (

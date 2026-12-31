@@ -229,6 +229,7 @@ class MainActivity : FlutterActivity() {
             "session" to JarvisSessionService.state.name.lowercase(),
             "section" to JarvisSessionService.section,
             "story" to JarvisSessionService.story,
+            "lastStory" to JarvisSessionService.lastStory,
             "sections" to JarvisSessionService.sections,
             "answering" to JarvisSessionService.answering,
             "geminiKeySaved" to GeminiKeyStore(this).isSaved,

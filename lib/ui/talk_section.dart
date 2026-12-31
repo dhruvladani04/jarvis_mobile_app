@@ -11,6 +11,7 @@ class TalkSection extends StatefulWidget {
     required this.assistant,
     required this.microphone,
     required this.onChanged,
+    this.canTellMore = false,
   });
 
   final Assistant assistant;
@@ -18,6 +19,9 @@ class TalkSection extends StatefulWidget {
 
   /// Called when JARVIS may have started or stopped reading.
   final Future<void> Function() onChanged;
+
+  /// There is a story to say more about.
+  final bool canTellMore;
 
   @override
   State<TalkSection> createState() => _TalkSectionState();
@@ -124,6 +128,12 @@ class _TalkSectionState extends State<TalkSection> {
           ),
         ],
       ),
+      if (widget.canTellMore)
+        TextButton.icon(
+          onPressed: _busy ? null : () => _send('Tell me more'),
+          icon: const Icon(Icons.auto_stories_outlined),
+          label: const Text('Tell me more'),
+        ),
       if (_listening || _message != null)
         ListTile(
           title: Text(_message ?? 'Listening…'),

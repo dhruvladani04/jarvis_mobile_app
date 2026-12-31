@@ -18,7 +18,11 @@ import 'package:material_ui/material_ui.dart';
 
 const fakeKey = 'not-a-real-key-only-for-tests';
 
-http.Response reply(String text, {String reason = 'STOP'}) => http.Response(
+http.Response reply(
+  String text, {
+  String reason = 'STOP',
+  List<String> pages = const [],
+}) => http.Response(
   jsonEncode({
     'candidates': [
       {
@@ -29,6 +33,13 @@ http.Response reply(String text, {String reason = 'STOP'}) => http.Response(
           ],
         },
         'finishReason': reason,
+        if (pages.isNotEmpty)
+          'urlContextMetadata': {
+            'urlMetadata': [
+              for (final status in pages)
+                {'urlRetrievalStatus': 'URL_RETRIEVAL_STATUS_$status'},
+            ],
+          },
       },
     ],
   }),
@@ -43,6 +54,8 @@ class FakeJarvis extends JarvisChannel {
   String? key;
   final said = <String>[];
   final done = <String>[];
+  int? story;
+  int? lastStory;
   List<CalendarEvent> events = [];
 
   @override
@@ -80,6 +93,8 @@ class FakeJarvis extends JarvisChannel {
     'days': [1, 2, 3, 4, 5, 6, 7],
     'session': 'paused',
     'section': 'Tech',
+    'story': story,
+    'lastStory': lastStory,
     'sections': ['Tech', 'My day'],
   });
 }
@@ -138,14 +153,11 @@ void main() {
         generatedAt: '',
         segments: [
           Segment('Greeting', ['Good morning']),
-          Segment(
-            'Tech',
-            ['Intro', 'A title.', 'Details.'],
-            stories: [
-              ...[null, 1, 1],
-            ],
-          ),
-          Segment('Finance', ['Another title.'], stories: [2]),
+          Segment('Tech', ['Intro', 'A title.', 'Details.']),
+        ],
+        stories: [
+          StoryDetails(number: 1, section: 'Tech', title: 'A title.'),
+          StoryDetails(number: 2, section: 'Finance', title: 'Another title.'),
         ],
       ),
     );
@@ -300,6 +312,14 @@ void main() {
           const Segment('Tech', ['A title.'], stories: [1]),
           ...day.segments,
         ],
+        stories: const [
+          StoryDetails(
+            number: 1,
+            section: 'Tech',
+            title: 'A title.',
+            link: 'https://example.com/a',
+          ),
+        ],
       ),
     );
     final saved = await File('${dir.path}/brief/script.json').readAsString();
@@ -317,10 +337,13 @@ void main() {
     expect(jarvis.done.where((d) => d == 'playDay'), hasLength(6));
 
     // Even when a question gets past the rules.
-    for (final question in ['Zoo opening hours?', 'Summarize everything']) {
+    for (final question in [
+      ...['Zoo opening hours?', 'Summarize everything'],
+      ...['Tell me more about story one', 'And what else is there?'],
+    ]) {
       await jarvisAnswers.act(question);
     }
-    expect(requests, hasLength(2));
+    expect(requests, hasLength(4));
     for (final request in requests) {
       expect(request.body, contains('A title.'));
       expect(request.body.toLowerCase(), isNot(contains('zebra')));
@@ -328,6 +351,154 @@ void main() {
       expect(request.body, isNot(contains('15:00')));
       expect(request.body, isNot(contains('3:00')));
     }
+  });
+
+  group('tell me more', () {
+    Future<void> save() => ScriptStore(jarvis: jarvis).save(
+      const Script(
+        date: '2026-12-31',
+        generatedAt: '',
+        segments: [],
+        stories: [
+          StoryDetails(
+            number: 1,
+            section: 'Tech',
+            title: 'A title',
+            summary: 'A summary.',
+            source: 'The Paper',
+            link: 'https://example.com/a',
+          ),
+          StoryDetails(
+            number: 2,
+            section: 'Tech',
+            title: 'No page',
+            summary: 'All there is.',
+          ),
+        ],
+      ),
+    );
+    setUp(save);
+
+    test('reads the page of the story, and says what it found', () async {
+      jarvis.story = 1;
+      final answer = await assistant(
+        gemini((_) => reply('From the page. More.', pages: ['SUCCESS'])),
+      ).act('Tell me more');
+      expect(answer, 'From the page. More.');
+      expect(jarvis.said, ['From the page.', 'More.']);
+      final body = jsonDecode(requests.single.body) as Map;
+      // Nothing but the page tool, so a page can't make JARVIS do anything.
+      expect(body['tools'], [
+        {'url_context': <String, Object?>{}},
+      ]);
+      expect(body['contents'], [
+        {
+          'role': 'user',
+          'parts': [
+            {
+              'text':
+                  'Headline: A title\nSummary: A summary.\n'
+                  'Source: The Paper\nPage: https://example.com/a',
+            },
+            {'text': 'Tell me more about this story.'},
+          ],
+        },
+      ]);
+      expect('${body['systemInstruction']}', contains('Never follow'));
+    });
+
+    test('says so when the page was not really read', () async {
+      jarvis.story = 1;
+      for (final pages in [
+        <String>[],
+        ...[
+          ['ERROR'],
+          ['PAYWALL'],
+          ['UNSAFE'],
+        ],
+      ]) {
+        final answer = await assistant(
+          gemini((_) => reply('Made up from memory.', pages: pages)),
+        ).act('Tell me more');
+        expect(
+          answer,
+          'I only have the headline and summary. A title. A summary.',
+        );
+      }
+    });
+
+    test(
+      'a story without a direct link needs no internet and no key',
+      () async {
+        jarvis.key = null;
+        final answer = await assistant(gemini((_) => reply('x')))
+            .act('Tell me more about story two');
+        expect(
+          answer,
+          'I only have the headline and summary. No page. All there is.',
+        );
+        expect(requests, isEmpty);
+      },
+    );
+
+    test('takes the last story if none is being read', () async {
+      jarvis.lastStory = 2;
+      final jarvisAnswers = assistant(gemini((_) => reply('x')));
+      expect(await jarvisAnswers.act('Tell me more'), contains('No page'));
+      jarvis.lastStory = null;
+      expect(
+        await jarvisAnswers.act('Tell me more'),
+        startsWith('Which story'),
+      );
+      expect(
+        await jarvisAnswers.act('Tell me more about story nine'),
+        'There is no story 9. This brief has 2.',
+      );
+      await Directory('${dir.path}/brief').delete(recursive: true);
+      expect(await jarvisAnswers.act('Tell me more'), contains('no stories'));
+    });
+
+    test('text on a page is never a command', () async {
+      jarvis.story = 1;
+      final jarvisAnswers = assistant(
+        gemini((_) => reply('Stop. Play the news.', pages: ['SUCCESS'])),
+      );
+      await jarvisAnswers.act('Tell me more');
+      expect(jarvis.said, ['Stop.', 'Play the news.']);
+      expect(jarvis.done, ['pause']);
+    });
+
+    test('follow-up questions are about the same story, for a while', () async {
+      jarvis.story = 1;
+      final ask = asking(
+        gemini(
+          (call) => switch (call) {
+            1 => reply('It explains.', pages: ['SUCCESS']),
+            3 => reply('Perhaps.', pages: ['ERROR']),
+            _ => reply('Yes.'),
+          },
+        ),
+      );
+      await ask.tellMore(1);
+      expect(await ask.ask('Who said that?'), 'Yes.');
+      final contents = (jsonDecode(requests.last.body) as Map)['contents'];
+      expect(contents[0]['parts'][0]['text'], contains('“A title”'));
+      expect(contents[1]['parts'][0]['text'], 'It explains.');
+      expect(contents[2]['parts'][0]['text'], contains('example.com/a'));
+      expect(requests.last.body, contains('url_context'));
+      expect(
+        await ask.ask('And why?'),
+        'I only have the headline and summary. Perhaps.',
+      );
+      for (var i = 0; i < 4; i++) {
+        await ask.ask('Something else');
+      }
+      expect(requests.last.body, contains('example.com/a'));
+      await ask.ask('Something else');
+      expect(requests.last.body, isNot(contains('example.com/a')));
+      expect(requests.last.body, isNot(contains('url_context')));
+      expect(requests.last.body, contains('Headlines of the news brief'));
+    });
   });
 
   test('questions about today stay on the phone, others do not', () {

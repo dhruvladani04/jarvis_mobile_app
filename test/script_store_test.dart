@@ -35,6 +35,43 @@ void main() {
     ]);
   });
 
+  test('the stories have a file of their own', () async {
+    final dir = await Directory.systemTemp.createTemp('jarvis_test');
+    addTearDown(() => dir.delete(recursive: true));
+    final store = ScriptStore(jarvis: FakeJarvis(dir.path));
+    expect(await store.savedStories(), isNull);
+    await store.save(
+      const Script(
+        date: '2026-12-31',
+        generatedAt: '',
+        segments: [
+          Segment('My day', ['Lunch at 1:00 PM']),
+        ],
+        stories: [
+          StoryDetails(
+            number: 1,
+            section: 'Tech',
+            title: 'Title',
+            summary: 'Summary.',
+            source: 'Paper',
+            link: 'https://a.com',
+          ),
+          StoryDetails(number: 2, section: 'Tech', title: 'Other'),
+        ],
+      ),
+    );
+    final file = File('${dir.path}/brief/stories.json');
+    expect(await file.readAsString(), isNot(contains('Lunch')));
+    final saved = (await store.savedStories())!;
+    expect(saved.date, '2026-12-31');
+    expect(saved.stories.map((s) => (s.number, s.title, s.link)), [
+      (1, 'Title', 'https://a.com'),
+      (2, 'Other', null),
+    ]);
+    await file.writeAsString('{');
+    expect(await store.savedStories(), isNull);
+  });
+
   test('the day briefing has its own file', () async {
     final dir = await Directory.systemTemp.createTemp('jarvis_test');
     addTearDown(() => dir.delete(recursive: true));
@@ -60,7 +97,7 @@ void main() {
     await store.save(script('Café – “new”'));
 
     final files = await Directory('${dir.path}/brief').list().toList();
-    expect(files, hasLength(1));
+    expect(files, hasLength(2)); // With stories.json, and no leftovers.
     final saved = await File('${dir.path}/brief/script.json').readAsString();
     expect(jsonDecode(saved), {
       'version': 1,
