@@ -5,13 +5,14 @@ import '../background.dart';
 import '../core/jarvis_channel.dart';
 import '../core/script_store.dart';
 import '../core/skill_registry.dart';
+import '../skills/day/day_briefing_skill.dart';
 import '../skills/news/news_brief_skill.dart';
-import 'clock.dart';
+import '../core/clock.dart';
 import 'settings_screen.dart';
 import 'setup_screen.dart';
 import 'status_loader.dart';
 
-/// Play now and the morning brief. Everything else is in Settings.
+/// Play now, My day and the morning brief. Everything else is in Settings.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({
     super.key,
@@ -32,9 +33,10 @@ class _HomeScreenState extends State<HomeScreen> with StatusLoader {
   @override
   JarvisChannel get jarvis => widget.jarvis;
 
-  bool _downloading = false;
+  /// What is being prepared, in words for the screen.
+  String? _preparing;
 
-  /// Why the last tap on Play now didn't start a brief.
+  /// Why the last tap on Play now or My day didn't start anything.
   String? _briefProblem;
 
   @override
@@ -51,19 +53,36 @@ class _HomeScreenState extends State<HomeScreen> with StatusLoader {
     await run(() => jarvis.tickSetup('setupSeen', true));
   }
 
-  Future<void> _playNow() async {
-    if (_downloading || session != SessionState.idle) return;
+  Future<void> _playNow() => _start(
+    "Downloading today's news…",
+    () => saveBrief(widget.skills[NewsBriefSkill.skillId], widget.store),
+    jarvis.playNow,
+  );
+
+  Future<void> _playDay() => _start(
+    'Looking at your day…',
+    () => prepareAndSave(
+      widget.skills[DayBriefingSkill.skillId],
+      widget.store.saveDay,
+    ),
+    jarvis.playDay,
+  );
+
+  /// Has a script written and played. [prepare] gives null or what went wrong.
+  Future<void> _start(
+    String preparing,
+    Future<String?> Function() prepare,
+    Future<void> Function() play,
+  ) async {
+    if (_busy) return;
     setState(() {
-      _downloading = true;
+      _preparing = preparing;
       _briefProblem = null;
     });
     String? problem;
     try {
-      problem = await saveBrief(
-        widget.skills[NewsBriefSkill.skillId],
-        widget.store,
-      );
-      if (problem == null) await jarvis.playNow();
+      problem = await prepare();
+      if (problem == null) await play();
     } on PlatformException catch (e) {
       problem = e.message ?? e.code;
     }
@@ -71,13 +90,15 @@ class _HomeScreenState extends State<HomeScreen> with StatusLoader {
     await refresh();
     if (!mounted) return;
     setState(() {
-      _downloading = false;
+      _preparing = null;
       _briefProblem = problem;
     });
   }
 
+  bool get _busy => _preparing != null || session != SessionState.idle;
+
   String get _briefText {
-    if (_downloading) return "Downloading today's news…";
+    if (_preparing case final preparing?) return preparing;
     return switch (session) {
       SessionState.preparing => "Getting today's news in the background",
       SessionState.speaking => 'Playing',
@@ -107,11 +128,14 @@ class _HomeScreenState extends State<HomeScreen> with StatusLoader {
       padding: const EdgeInsets.all(16),
       children: [
         FilledButton.icon(
-          onPressed: _downloading || session != SessionState.idle
-              ? null
-              : _playNow,
+          onPressed: _busy ? null : _playNow,
           icon: const Icon(Icons.play_arrow),
           label: const Text('Play now'),
+        ),
+        FilledButton.tonalIcon(
+          onPressed: _busy ? null : _playDay,
+          icon: const Icon(Icons.wb_sunny_outlined),
+          label: const Text('My day'),
         ),
         ListTile(title: const Text('News brief'), subtitle: Text(_briefText)),
         if (status case final status?) ..._morningBrief(status),

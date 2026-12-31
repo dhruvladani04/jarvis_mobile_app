@@ -16,9 +16,9 @@ object BriefScript {
 
     private const val VERSION = 1
 
-    /** Today's lines, in speaking order. */
-    fun load(filesDir: File): List<Line> {
-        val file = File(filesDir, "brief/script.json")
+    /** Today's lines, in speaking order. [name] is one of the two files that Dart writes. */
+    fun load(filesDir: File, name: String = "script.json"): List<Line> {
+        val file = File(filesDir, "brief/$name")
         if (!file.exists()) throw Unusable("There is no saved news brief. Tap Play now to get one.")
         try {
             val json = JSONObject(file.readText())

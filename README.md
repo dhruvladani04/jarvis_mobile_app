@@ -21,6 +21,7 @@ Flutter builds the screens and the text. A small Kotlin layer handles everything
 ## What it does
 
 - **Morning brief.** Plays a chime, then reads the top three stories from each section of the day's [news digest](https://github.com/dhruvladani04/news-digest). It takes about 3 to 5 minutes. Only one story about each topic is read, so one big event can't fill a section.
+- **Your day.** After the news come today's weather for the city you choose, and what is left in the phone's calendar. **My day** plays that part alone. Both are optional.
 - **Keeps checking.** If the digest is late, JARVIS says so once and checks again every 15 minutes for four and a half hours, until 2:00 PM by default.
 - **Doesn't interrupt the day.** News that arrives more than an hour after the first check shows a quiet "tap to play" notification instead of speaking.
 - **Your time and days.** The first check can be any time from 5:00 AM to 6:00 PM, India time, on the weekdays you pick. The other limits move with it.
@@ -43,6 +44,8 @@ flowchart TD
     service -->|"3. build the script"| engine["Background Flutter engine<br/>NewsBriefSkill"]
     checker --> digest[("latest.json<br/>news digest")]
     engine --> digest
+    weather[("Open-Meteo<br/>weather")] --> engine
+    calendar[("Phone calendar")] --> engine
     engine -->|"writes"| script[("script.json")]
     script -->|"4. reads"| service
     service -->|"phone is locked"| screen["AlarmActivity<br/>full-screen alarm"]
@@ -53,6 +56,7 @@ flowchart TD
 2. The service sets the next alarm again before doing anything else. Whichever part fails, the schedule goes on.
 3. `NewsChecker` reads just the `date` field of the digest to see whether today's edition is out.
 4. If it is, a Flutter engine without a screen runs the same Dart skill as **Play now**. It writes `script.json` and shuts down.
+   At the same time it asks for the weather and today's events, with five seconds for each. Whatever isn't there in time is left out, and the news plays anyway.
 5. The service reads that file and speaks it, one sentence at a time.
 6. If the phone is locked, the session notification also opens `AlarmActivity` over the lock screen. The activity only follows the service, so the brief plays the same without it.
 
@@ -70,7 +74,7 @@ JARVIS plays or announces the scheduled brief at most once a day, then moves on 
 
 ### Between Dart and Kotlin
 
-The two sides share one `MethodChannel`, `jarvis/core`, and one file. Dart is the only writer of `files/brief/script.json`, and Kotlin only reads it:
+The two sides share one `MethodChannel`, `jarvis/core`, and the script. Dart is the only writer of `files/brief/script.json`, and Kotlin only reads it. **My day** has a file of its own in the same shape, `day.json`, so it never replaces a brief that is waiting to be played.
 
 ```json
 {
@@ -120,6 +124,7 @@ Release builds are signed with the debug key for now. That is fine for installin
 | Full-screen alarm | Shows JARVIS on the locked phone. Only Android 14 and later ask for this |
 | Battery | Choose **Unrestricted** or **Don't optimize**, so the check runs overnight |
 | Voice | Listen to a few and choose one. If there are no British voices, the screen explains how to download them |
+| Calendar | Optional. Reads out today's events, which never leave the phone |
 | OnePlus | Two settings that Android can't report, so you tick them yourself. Only shown on OnePlus phones |
 
 You can skip any of it. The home screen keeps a warning while notifications, exact alarms or the battery setting are missing.
@@ -137,16 +142,21 @@ lib/
     skill_registry.dart      Finds a skill by id
     script_store.dart        Writes script.json
     jarvis_channel.dart      Dart side of the channel
+    clock.dart               Times and days in words
+  skills/day/
+    weather_client.dart      City search and today's weather from Open-Meteo
+    day_briefing_skill.dart  Turns the weather and events into sentences
   skills/news/
     digest_client.dart       Downloads the digest, with a backup address
     digest.dart              Parses it
     news_script.dart         Turns stories into sentences worth hearing
     news_brief_skill.dart    Ties the three together
   ui/
-    home_screen.dart         Play now, the morning switch and the warning
+    home_screen.dart         Play now, My day, the morning switch and the warning
     settings_screen.dart     Puts the sections below on one screen
     schedule_section.dart    First check time and days
     voice_picker.dart        Voices, with samples
+    city_section.dart        The city for the weather
     check_log.dart           The last 14 days
     testing_section.dart     Test schedule and test alarms
     setup_screen.dart        What the phone has to allow
@@ -162,7 +172,11 @@ android/app/src/main/kotlin/dev/dhruv/jarvis/
   BootReceiver.kt            Sets the next check again after a restart
   NewsChecker.kt             Checks the digest's date
   BackgroundBrief.kt         Runs the Flutter engine without a screen
-  BriefScript.kt             Reads script.json
+  BriefScript.kt             Reads script.json and day.json
+  DayCalls.kt                The channel calls for the day briefing
+  DayEvents.kt               What is left of today (no Android code)
+  CalendarReader.kt          Reads the phone's calendar
+  CityStore.kt               The chosen city
   CheckLog.kt                14-day history
   VoiceCatalog.kt            Lists voices and plays samples
   VoiceStore.kt              The chosen voice
@@ -181,7 +195,9 @@ android/app/src/main/kotlin/dev/dhruv/jarvis/
 
 **One news parser.** Kotlin reads only the date. Running the Dart skill in a background engine is more work than parsing the digest again in Kotlin, but it means the scheduled brief and Play now can never drift apart.
 
-**Kotlin keeps the settings.** The time, days, voice and setup are saved once, on the Kotlin side, because the alarm needs them when Flutter isn't running. The screens read them through the channel and keep no copy.
+**Kotlin keeps the settings.** The time, days, voice, city and setup are saved once, on the Kotlin side, because the alarm needs them when Flutter isn't running. The screens read them through the channel and keep no copy.
+
+**The calendar stays on the phone.** Kotlin reads the events and Dart puts them in the script, which is private to the app. Titles are only ever spoken: they never go into a log, a notification or the lock screen.
 
 **A native alarm screen.** `AlarmActivity` is plain Android views, so it opens at once and needs no Flutter engine. JARVIS asks for it only when the phone is locked or its screen is off. While you're using the phone, you get a normal pop-up notification.
 
@@ -200,7 +216,8 @@ android/app/src/main/kotlin/dev/dhruv/jarvis/
 | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK` | Speaking with the app closed |
 | `WAKE_LOCK` | Keeps the processor awake while speaking |
 | `RECEIVE_BOOT_COMPLETED` | Sets the next check again after a restart |
-| `INTERNET` | Downloads the digest |
+| `INTERNET` | Downloads the digest and the weather |
+| `READ_CALENDAR` | Today's events in the day briefing. Optional |
 
 ## When things go wrong
 
@@ -209,6 +226,7 @@ android/app/src/main/kotlin/dev/dhruv/jarvis/
 | Main digest address is down | Tries the backup address |
 | Connection is slow to wake up | Scheduled checks and downloads try three times, five seconds apart. Play now tries once, so you see the problem straight away |
 | Android refuses to start the service | Notes it in the check log. The next check is already set |
+| The weather or the calendar fails, or takes longer than five seconds | Leaves it out and reads the rest |
 | Yesterday's digest is still up | Treats it as not out yet, and never reads it as today's |
 | An old notification is tapped the next day | Says the brief is out of date and doesn't play it. The next day's checks also remove it |
 | Notifications are turned off | Notes in the check log that the brief was ready |
@@ -282,25 +300,25 @@ A news source has to be a JSON file in this shape, with `date` as today's date i
 A skill only produces text. It never touches the alarm or the speech engine:
 
 ```dart
-class WeatherSkill implements Skill {
+class QuoteSkill implements Skill {
   @override
-  String get id => 'weather';
+  String get id => 'quote';
 
   @override
-  String get displayName => 'Weather';
+  String get displayName => 'Quote of the day';
 
   @override
   Future<Script> prepare(SkillContext ctx) async => Script(
     date: ctx.todayInIndia,
     generatedAt: ctx.now.toIso8601String(),
     segments: const [
-      Segment('Weather', ['It will be sunny today.']),
+      Segment('Quote', ['Well begun is half done.']),
     ],
   );
 }
 ```
 
-Register it in `main()`. Play now and the schedule are still wired to the news brief, so a second skill also needs its own button or trigger.
+Register it in `main()`, and give it a button or another trigger. `DayBriefingSkill` shows both ways: it has its own button, and the news brief includes it.
 
 ## Status and roadmap
 
@@ -310,4 +328,4 @@ Register it in `main()`. Play now and the schedule are still wired to the news b
 - [x] Settings screen, phone setup and full-screen alarm
 - [ ] Phone tests: the overnight schedule, the setup and the full-screen alarm have only been tested on an emulator so far
 
-Ideas for later: voice commands, a calendar briefing and a market brief.
+Ideas for later: voice commands and a market brief.

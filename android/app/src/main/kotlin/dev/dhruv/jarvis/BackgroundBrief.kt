@@ -45,7 +45,9 @@ class BackgroundBrief(private val context: Context, private val done: (String?) 
                             result.success(null)
                             finish(call.arguments as? String ?: "The news couldn't be prepared.")
                         }
-                        else -> result.notImplemented()
+                        else -> if (!DayCalls.handle(context, call, result)) {
+                            result.notImplemented()
+                        }
                     }
                 }
             newEngine.dartExecutor.executeDartEntrypoint(

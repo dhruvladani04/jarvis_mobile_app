@@ -16,6 +16,15 @@ class FakeJarvis extends JarvisChannel {
 }
 
 void main() {
+  test('the day briefing has its own file', () async {
+    final dir = await Directory.systemTemp.createTemp('jarvis_test');
+    addTearDown(() => dir.delete(recursive: true));
+    await ScriptStore(jarvis: FakeJarvis(dir.path))
+        .saveDay(const Script(date: '', generatedAt: '', segments: []));
+    final files = await Directory('${dir.path}/brief').list().toList();
+    expect(files.single.path, endsWith('day.json'));
+  });
+
   test('saves the file Kotlin reads, replacing the old one', () async {
     final dir = await Directory.systemTemp.createTemp('jarvis_test');
     addTearDown(() => dir.delete(recursive: true));

@@ -10,6 +10,8 @@ class JarvisStatus {
     required this.fullScreenAllowed,
     required this.batteryAllowed,
     required this.voiceChosen,
+    this.calendarAllowed = false,
+    this.city,
     this.isOnePlus = false,
     this.onePlusBattery = false,
     this.onePlusRecents = false,
@@ -43,6 +45,8 @@ class JarvisStatus {
       fullScreenAllowed: map['fullScreenAllowed'] == true,
       batteryAllowed: map['batteryAllowed'] == true,
       voiceChosen: map['voiceChosen'] == true,
+      calendarAllowed: map['calendarAllowed'] == true,
+      city: map['city'] as String?,
       isOnePlus: map['isOnePlus'] == true,
       onePlusBattery: map['onePlusBattery'] == true,
       onePlusRecents: map['onePlusRecents'] == true,
@@ -77,6 +81,12 @@ class JarvisStatus {
   /// Android's battery optimization doesn't hold JARVIS back.
   final bool batteryAllowed;
   final bool voiceChosen;
+
+  /// Optional, for the day briefing.
+  final bool calendarAllowed;
+
+  /// The name of the city for the weather, if one is chosen.
+  final String? city;
   final bool isOnePlus;
 
   /// Steps that only the user can check, so they tick them.
@@ -151,6 +161,34 @@ class JarvisVoice {
   final bool british;
 }
 
+/// The city for the weather.
+class City {
+  const City({
+    required this.name,
+    this.region = '',
+    required this.latitude,
+    required this.longitude,
+  });
+
+  final String name;
+
+  /// Like 'Bavaria, Germany'. Only there to choose from a list.
+  final String region;
+  final String latitude;
+  final String longitude;
+}
+
+/// An event that is left in today's calendar.
+class CalendarEvent {
+  const CalendarEvent({required this.title, this.time, this.started = false});
+
+  final String title;
+
+  /// India time, like '15:00', or null for an all-day event.
+  final String? time;
+  final bool started;
+}
+
 /// Dart side of the "jarvis/core" channel.
 class JarvisChannel {
   const JarvisChannel();
@@ -211,6 +249,48 @@ class JarvisChannel {
 
   /// Reads the saved script aloud.
   Future<void> playNow() => channel.invokeMethod('playNow');
+
+  /// Reads the saved day briefing aloud.
+  Future<void> playDay() => channel.invokeMethod('playDay');
+
+  Future<City?> getCity() async =>
+      switch (await channel.invokeMapMethod<String, String>('getCity')) {
+        null => null,
+        final city => City(
+          name: city['name']!,
+          latitude: city['latitude']!,
+          longitude: city['longitude']!,
+        ),
+      };
+
+  /// Null means no city, so no weather.
+  Future<void> saveCity(City? city) => channel.invokeMethod(
+    'saveCity',
+    city == null
+        ? null
+        : {
+            'name': city.name,
+            'latitude': city.latitude,
+            'longitude': city.longitude,
+          },
+  );
+
+  /// What is left of today, or null if JARVIS may not read the calendar.
+  Future<List<CalendarEvent>?> getTodaysEvents() async {
+    final events = await channel.invokeListMethod<Map>('getTodaysEvents');
+    return events == null
+        ? null
+        : [
+            for (final event in events)
+              CalendarEvent(
+                title: event['title'] as String,
+                time: event['time'] as String?,
+                started: event['started'] as bool,
+              ),
+          ];
+  }
+
+  Future<void> requestCalendar() => channel.invokeMethod('requestCalendar');
 
   Future<void> requestNotifications() =>
       channel.invokeMethod('requestNotifications');

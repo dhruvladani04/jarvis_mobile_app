@@ -7,6 +7,7 @@ import 'package:jarvis/core/script_store.dart';
 import 'package:jarvis/core/skill.dart';
 import 'package:jarvis/core/skill_registry.dart';
 import 'package:jarvis/main.dart';
+import 'package:jarvis/skills/day/day_briefing_skill.dart';
 import 'package:jarvis/skills/news/news_brief_skill.dart';
 import 'package:jarvis/ui/testing_section.dart';
 import 'package:material_ui/material_ui.dart';
@@ -29,8 +30,30 @@ class FakeNews implements Skill {
   }
 }
 
+class FakeDay implements Skill {
+  FakeDay(this.answer);
+
+  final Object answer;
+
+  @override
+  String get id => DayBriefingSkill.skillId;
+
+  @override
+  String get displayName => 'Fake day';
+
+  @override
+  Future<Script> prepare(SkillContext ctx) async => switch (answer) {
+    final Script script => script,
+    final error => throw error,
+  };
+}
+
 class FakeStore extends ScriptStore {
   final saved = <Script>[];
+  final savedDays = <Script>[];
+
+  @override
+  Future<void> saveDay(Script script) async => savedDays.add(script);
 
   @override
   Future<void> save(Script script) async => saved.add(script);
@@ -339,6 +362,43 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
     expect(find.text('Last brief: Finished'), findsOneWidget);
+  });
+
+  testWidgets('My day saves and plays its own script', (tester) async {
+    await tester.pumpWidget(
+      JarvisApp(skills: SkillRegistry([news, FakeDay(script)]), store: store),
+    );
+    await tester.pumpAndSettle();
+    await tap(tester, 'My day');
+    expect(store.savedDays, [script]);
+    expect(store.saved, isEmpty);
+    expect(calls.map((c) => c.method), contains('playDay'));
+    expect(calls.map((c) => c.method), isNot(contains('playNow')));
+  });
+
+  testWidgets('My day says what is missing', (tester) async {
+    const problem = SkillException('Choose your city');
+    await tester.pumpWidget(
+      JarvisApp(skills: SkillRegistry([news, FakeDay(problem)]), store: store),
+    );
+    await tester.pumpAndSettle();
+    await tap(tester, 'My day');
+    expect(find.text('Choose your city'), findsOneWidget);
+    expect(calls.map((c) => c.method), isNot(contains('playDay')));
+  });
+
+  testWidgets('the calendar is optional: no warning, and still finished', (
+    tester,
+  ) async {
+    status['calendarAllowed'] = false;
+    await open(tester);
+    expect(find.text('The morning brief may not play'), findsNothing);
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+    await tap(tester, 'Phone setup');
+    expect(find.text('Finish', skipOffstage: false), findsOneWidget);
+    await tap(tester, 'Allow');
+    expect(calls.map((c) => c.method), contains('requestCalendar'));
   });
 
   testWidgets('no news means nothing is saved or played', (tester) async {

@@ -71,10 +71,11 @@ class MainActivity : FlutterActivity() {
                         result.success(null)
                     }
                     "getFilesDir" -> result.success(filesDir.path)
-                    "playNow" -> {
+                    "playNow", "playDay" -> {
                         if (JarvisSessionService.state == JarvisSessionService.State.IDLE) {
                             voices.stop()
-                            JarvisSessionService.playBrief(this)
+                            if (call.method == "playNow") JarvisSessionService.playBrief(this)
+                            else JarvisSessionService.playDay(this)
                             result.success(null)
                         } else {
                             result.error("busy", "JARVIS is already speaking", null)
@@ -127,7 +128,15 @@ class MainActivity : FlutterActivity() {
                             .tick(call.argument<String>("name")!!, call.argument<Boolean>("on")!!)
                         result.success(null)
                     }
-                    else -> result.notImplemented()
+                    "requestCalendar" -> {
+                        setup.requestCalendar()
+                        result.success(null)
+                    }
+                    "saveCity" -> {
+                        CityStore(this).city = call.arguments<Map<String, String>>()
+                        result.success(null)
+                    }
+                    else -> if (!DayCalls.handle(this, call, result)) result.notImplemented()
                 }
             }
     }
@@ -191,6 +200,7 @@ class MainActivity : FlutterActivity() {
             "playedToday" to morning.isDone(now),
             "nextCheck" to morning.nextCheck?.toEpochMilli(),
             "lastCheckResult" to CheckLog(this).lastResult(),
+            "city" to CityStore(this).city?.get("name"),
             "testOn" to test.isOn,
             "nextTestCheck" to test.nextCheck?.toEpochMilli(),
         )

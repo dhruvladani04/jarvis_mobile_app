@@ -24,6 +24,7 @@ class PhoneSetup(private val activity: Activity) {
         "batteryAllowed" to activity.getSystemService(PowerManager::class.java)
             .isIgnoringBatteryOptimizations(activity.packageName),
         "voiceChosen" to (VoiceStore(activity).chosen != null),
+        "calendarAllowed" to CalendarReader.isAllowed(activity),
         "isOnePlus" to Build.MANUFACTURER.equals("OnePlus", ignoreCase = true),
     ) + SetupStore(activity).ticks()
 
@@ -41,6 +42,18 @@ class PhoneSetup(private val activity: Activity) {
                 Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
                     .putExtra(Settings.EXTRA_APP_PACKAGE, activity.packageName)
             )
+        }
+    }
+
+    /** Shows the system dialog, or the app's own page once Android stops showing the dialog. */
+    fun requestCalendar() {
+        val store = SetupStore(activity)
+        val permission = Manifest.permission.READ_CALENDAR
+        if (!store.askedForCalendar || activity.shouldShowRequestPermissionRationale(permission)) {
+            store.askedForCalendar = true
+            activity.requestPermissions(arrayOf(permission), 2)
+        } else {
+            openPage(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, appUri))
         }
     }
 

@@ -1,4 +1,5 @@
 import '../../core/skill.dart';
+import '../day/day_briefing_skill.dart';
 import 'digest.dart';
 
 const storiesPerSection = 3;
@@ -6,19 +7,21 @@ const storiesPerSection = 3;
 /// A sentence longer than this is too long to follow by ear.
 const _longestSentence = 350;
 
-Script buildNewsScript(Digest digest) => Script(
-  date: digest.date,
-  generatedAt: digest.generatedAt,
-  segments: [
-    const Segment('Greeting', ["Dhruv, today's news brief is ready."]),
-    for (final sector in digest.sectors)
-      Segment(sector.name, [
-        '${sector.name}. ${_storyCount(sector.count)}.',
-        for (final story in pickStories(sector)) ..._storyLines(story),
-      ]),
-    const Segment('Closing', ["That's your brief. Have a good day."]),
-  ],
-);
+Script buildNewsScript(Digest digest, {List<String> dayLines = const []}) =>
+    Script(
+      date: digest.date,
+      generatedAt: digest.generatedAt,
+      segments: [
+        const Segment('Greeting', ["Dhruv, today's news brief is ready."]),
+        for (final sector in digest.sectors)
+          Segment(sector.name, [
+            '${sector.name}. ${_storyCount(sector.count)}.',
+            for (final story in pickStories(sector)) ..._storyLines(story),
+          ]),
+        if (dayLines.isNotEmpty) Segment(DayBriefingSkill.section, dayLines),
+        const Segment('Closing', ["That's your brief. Have a good day."]),
+      ],
+    );
 
 /// The first stories of a section, with only one about each topic. There are
 /// fewer if the section runs out.

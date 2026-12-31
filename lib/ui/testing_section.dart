@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/jarvis_channel.dart';
-import 'clock.dart';
+import '../core/clock.dart';
 
 const testSentences = [
   'Dhruv, this is JARVIS. The locked phone test is working.',

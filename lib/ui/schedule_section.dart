@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/jarvis_channel.dart';
-import 'clock.dart';
+import '../core/clock.dart';
 
 /// The time and days of the morning brief. Kotlin keeps them and works out the
 /// rest, so this only shows and sends them.

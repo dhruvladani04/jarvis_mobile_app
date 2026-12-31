@@ -2,7 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/jarvis_channel.dart';
-import 'clock.dart';
+import '../core/clock.dart';
 
 /// What each check of the last 14 days did.
 class CheckLog extends StatefulWidget {

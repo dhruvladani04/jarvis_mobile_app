@@ -13,7 +13,9 @@
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
     <!-- Sets the next check again after a restart. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
-    <!-- Downloads the news. -->
+    <!-- Today's events in the day briefing. Optional, asked for in the phone setup. -->
+    <uses-permission android:name="android.permission.READ_CALENDAR"/>
+    <!-- Downloads the news and the weather. -->
     <uses-permission android:name="android.permission.INTERNET"/>
 
     <application

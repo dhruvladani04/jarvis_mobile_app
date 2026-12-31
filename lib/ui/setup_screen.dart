@@ -25,6 +25,7 @@ class _SetupScreenState extends State<SetupScreen> with StatusLoader {
   );
 
   List<Widget> _steps(JarvisStatus status) {
+    // Without the calendar, which is optional.
     final allDone =
         status.notificationsAllowed &&
         status.exactAlarmsAllowed &&
@@ -75,6 +76,13 @@ class _SetupScreenState extends State<SetupScreen> with StatusLoader {
             ),
           ),
         ),
+      ),
+      _step(
+        'Calendar (optional)',
+        "Reads out what is left of today's events. They never leave the phone",
+        done: status.calendarAllowed,
+        button: 'Allow',
+        onPressed: () => run(jarvis.requestCalendar),
       ),
       if (status.isOnePlus) ...[
         const ListTile(

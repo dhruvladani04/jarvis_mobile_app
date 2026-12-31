@@ -49,6 +49,7 @@ class JarvisSessionService : Service() {
         const val ACTION_CHECK = "dev.dhruv.jarvis.CHECK"
         const val ACTION_TEST_CHECK = "dev.dhruv.jarvis.TEST_CHECK"
         private const val ACTION_PLAY_BRIEF = "dev.dhruv.jarvis.PLAY_BRIEF"
+        private const val ACTION_PLAY_DAY = "dev.dhruv.jarvis.PLAY_DAY"
         const val EXTRA_SENTENCES = "sentences"
         const val EXTRA_SCHEDULED_AT = "scheduledAt"
         private const val EXTRA_IS_TEST = "isTest"
@@ -89,9 +90,14 @@ class JarvisSessionService : Service() {
         var onChange: (() -> Unit)? = null
 
         /** Reads the saved script aloud. Call it while the app is on screen. */
-        fun playBrief(context: Context) {
+        fun playBrief(context: Context) = play(context, ACTION_PLAY_BRIEF)
+
+        /** Reads the saved day briefing aloud. Call it while the app is on screen. */
+        fun playDay(context: Context) = play(context, ACTION_PLAY_DAY)
+
+        private fun play(context: Context, action: String) {
             context.startForegroundService(
-                Intent(context, JarvisSessionService::class.java).setAction(ACTION_PLAY_BRIEF)
+                Intent(context, JarvisSessionService::class.java).setAction(action)
             )
             state = State.SPEAKING // So a quick second tap is already refused.
         }
@@ -168,6 +174,7 @@ class JarvisSessionService : Service() {
             action == ACTION_CHECK -> startCheck(intent, isTest = false)
             action == ACTION_TEST_CHECK -> startCheck(intent, isTest = true)
             action == ACTION_PLAY_BRIEF -> if (!active) startBrief(intent)
+            action == ACTION_PLAY_DAY -> if (!active) startDay()
             !active -> stopSelf()
             action == ACTION_PAUSE -> pause(byFocusLoss = false)
             action == ACTION_RESUME -> resume()
@@ -331,11 +338,21 @@ class JarvisSessionService : Service() {
         speakBrief()
     }
 
+    private fun startDay() {
+        openSession(brief = false, alarm = false)
+        Log.i(TAG, "Session started by My day")
+        speakScript("day.json")
+    }
+
     private fun speakBrief() {
         isBrief = true
         AlarmRecord(this).lastBriefResult = "Started, not finished"
+        speakScript("script.json")
+    }
+
+    private fun speakScript(name: String) {
         val lines = try {
-            BriefScript.load(filesDir)
+            BriefScript.load(filesDir, name)
         } catch (e: BriefScript.Unusable) {
             return fail(e.message)
         }

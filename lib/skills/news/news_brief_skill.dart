@@ -1,15 +1,18 @@
 import '../../core/skill.dart';
+import '../day/day_briefing_skill.dart';
 import 'digest.dart';
 import 'digest_client.dart';
 import 'news_script.dart';
 
-/// Reads the top stories of today's news digest.
+/// Reads the top stories of today's news digest, then [day] if there is one.
 class NewsBriefSkill implements Skill {
-  NewsBriefSkill({DigestClient? client}) : _client = client ?? DigestClient();
+  NewsBriefSkill({DigestClient? client, this.day})
+    : _client = client ?? DigestClient();
 
   static const skillId = 'news_brief';
 
   final DigestClient _client;
+  final DayBriefingSkill? day;
 
   @override
   String get id => skillId;
@@ -19,6 +22,8 @@ class NewsBriefSkill implements Skill {
 
   @override
   Future<Script> prepare(SkillContext ctx) async {
+    // At the same time. It has its own time limit and never fails.
+    final dayLines = day?.lines();
     final body = await _client.fetch();
     final Digest digest;
     try {
@@ -31,6 +36,6 @@ class NewsBriefSkill implements Skill {
     if (digest.date != ctx.todayInIndia) {
       throw const SkillException("Today's news isn't out yet");
     }
-    return buildNewsScript(digest);
+    return buildNewsScript(digest, dayLines: await dayLines ?? const []);
   }
 }
